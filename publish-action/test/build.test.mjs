@@ -193,6 +193,21 @@ test('a preview.png next to the manifest is published beside the zip, never insi
   assert.ok(!Object.keys(zipped).includes('preview.png'));
 });
 
+const webp = (size = 64) => {
+  const bytes = new Uint8Array(size);
+  bytes.set([...'RIFF'].map((c) => c.charCodeAt(0)));
+  bytes.set([...'WEBP'].map((c) => c.charCodeAt(0)), 8);
+  return bytes;
+};
+
+test('a preview.webp is published under its own extension, and wins over a preview.png', () => {
+  const { index, outDir } = run((dir) =>
+    writeFolder(dir, 'both', { ...files(), 'preview.png': png(), 'preview.webp': webp() }),
+  );
+  assert.match(index.quizzes[0].preview, /world-capitals\.quizdock\.preview\.webp$/);
+  assert.deepEqual(readdirSync(outDir).filter((n) => n.includes('preview')), ['world-capitals.quizdock.preview.webp']);
+});
+
 test('a preview that is too heavy or not a PNG is left out with a warning, the quiz still published', () => {
   const { index, report, outDir } = run((dir) => {
     writeFolder(dir, 'heavy', { ...files(), 'preview.png': png(600 * 1024) });

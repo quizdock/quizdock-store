@@ -15,10 +15,13 @@ export const TEMPLATE_NAME = 'quizdock-store-collection';
 export const MAX_QUIZZES = 500;
 /** How deep an author's own sorting folders may go under `quizzes/` or `themes/`. */
 const MAX_DEPTH = 3;
-/** The optional picture of an entry, next to its manifest. */
-const PREVIEW = 'preview.png';
+/** The optional picture of an entry, next to its manifest: WebP first, the lighter of the two. */
+const PREVIEWS = [
+  { file: 'preview.webp', ext: 'webp', is: (b) => ascii(b, 0, 4) === 'RIFF' && ascii(b, 8, 12) === 'WEBP' },
+  { file: 'preview.png', ext: 'png', is: (b) => [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every((v, i) => b[i] === v) },
+];
 const PREVIEW_MAX_BYTES = 500 * 1024;
-const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+const ascii = (bytes, from, to) => String.fromCharCode(...bytes.subarray(from, to));
 
 /**
  * A fixed date for every entry, built from local fields: fflate writes the
@@ -128,8 +131,8 @@ export function buildIndex(options) {
       const { quiz } = manifest;
       const asset = `${quiz.slug}.quizdock.zip`;
       writeFileSync(join(outDir, asset), zip);
-      const picture = `${quiz.slug}.quizdock.${PREVIEW}`;
-      if (preview) writeFileSync(join(outDir, picture), preview);
+      const picture = preview && `${quiz.slug}.quizdock.preview.${preview.ext}`;
+      if (preview) writeFileSync(join(outDir, picture), preview.bytes);
       return {
         kind: 'quiz',
         id: `${host}/${vendor}/${quiz.slug}`,
@@ -269,8 +272,8 @@ function buildThemes(options, report, outDir) {
     const { theme } = manifest;
     const asset = `${slug}.quizdock-theme.zip`;
     writeFileSync(join(outDir, asset), zip);
-    const picture = `${slug}.quizdock-theme.${PREVIEW}`;
-    if (preview) writeFileSync(join(outDir, picture), preview);
+    const picture = preview && `${slug}.quizdock-theme.preview.${preview.ext}`;
+    if (preview) writeFileSync(join(outDir, picture), preview.bytes);
     themes.push({
       kind: 'theme',
       id: `${host}/${vendor}/themes/${slug}`,
@@ -295,23 +298,28 @@ function buildThemes(options, report, outDir) {
  * be used is a warning, the entry is published without it.
  */
 function readPreview(folder, warnings) {
-  const full = join(folder, PREVIEW);
-  let bytes;
-  try {
-    if (!statSync(full).isFile()) return null;
-    if (statSync(full).size > PREVIEW_MAX_BYTES) {
-      warnings.push(`${PREVIEW} weighs more than ${PREVIEW_MAX_BYTES / 1024} kB: it is left out. Save it smaller (1280 × 720 is plenty) and upload it again.`);
+  for (const { file, ext, is } of PREVIEWS) {
+    const full = join(folder, file);
+    let bytes;
+    try {
+      if (!statSync(full).isFile()) continue;
+      if (statSync(full).size > PREVIEW_MAX_BYTES) {
+        warnings.push(
+          `${file} weighs more than ${PREVIEW_MAX_BYTES / 1024} kB: it is left out. Save it as WebP, 1280 × 720 at most, and upload it again.`,
+        );
+        return null;
+      }
+      bytes = readFileSync(full);
+    } catch {
+      continue;
+    }
+    if (!is(bytes)) {
+      warnings.push(`${file} is not a ${ext === 'webp' ? 'WebP' : 'PNG'} picture: it is left out. Export it again in that format and upload it.`);
       return null;
     }
-    bytes = readFileSync(full);
-  } catch {
-    return null;
+    return { bytes, ext };
   }
-  if (!PNG.every((byte, i) => bytes[i] === byte)) {
-    warnings.push(`${PREVIEW} is not a PNG picture: it is left out. Export it as PNG and upload it again.`);
-    return null;
-  }
-  return bytes;
+  return null;
 }
 
 function strayThemeMessage(name) {

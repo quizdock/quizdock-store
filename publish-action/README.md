@@ -16,7 +16,7 @@ steps:
 
 `@main` until the store is stable: the action is not versioned yet.
 
-The quizzes are read from `quizzes/` and the themes from `themes/`, the directories every collection uses; an author may sort them into folders of their own, three levels deep at most. An optional `preview.png` next to a manifest is published beside the zip. Inputs: `max-mb` (default `20`), `tag` (default `quizzes`), `token` (default the workflow token). Invalid quizzes and themes are left out and reported, and the job fails; the valid ones are published anyway. The zips exist only in the release, never in the repository.
+The quizzes are read from `quizzes/` and the themes from `themes/`, the directories every collection uses; an author may sort them into folders of their own, three levels deep at most. An optional `preview.webp` (or `preview.png`) next to a manifest is published beside the zip. Inputs: `max-mb` (default `20`), `tag` (default `quizzes`), `token` (default the workflow token). Invalid quizzes and themes are left out and reported, and the job fails; the valid ones are published anyway. The zips exist only in the release, never in the repository.
 
 ## CLI
 
@@ -36,5 +36,9 @@ npm ci
 npm test
 npm run build   # regenerates dist/action.mjs, which is committed
 ```
+
+## Other forges
+
+The action publishes to GitHub releases. The building part (`src/cli.mjs`) is forge-neutral and writes a plain folder: zips, pictures and `index.json`. Publishing that folder from Gitea, Forgejo, GitLab or another forge is not written yet. Contributions are welcome.
 
 The bundle schemas in `schema/` are copies of QuizDock's (see `schema/SOURCE.md`).
