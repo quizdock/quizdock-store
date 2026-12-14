@@ -93,6 +93,7 @@ Proposal: **`<forge host>/<vendor>/<slug>`**, for example `github.com/alice/worl
 - **Identity comes from the bundle `slug`, not the folder name.** A folder name can drift: a browser saves a second download as `world-capitals.quizdock (1).zip`, which unzips to `world-capitals.quizdock (1)/`. If two folders carry the same slug, the CLI publishes neither and reports the conflict: two versions of one quiz (delete the older folder) or two different quizzes with the same title (change the slug of one in QuizDock's publication export). It never guesses.
 - **To add** a quiz, unzip the export and upload its folder into `quizzes/`. **To update** it, upload the new folder over the old one (delete the old one if its name differs). **To remove** it, delete the folder.
 - A zip, or loose files, dropped into `quizzes/` are refused with a message saying what to upload instead.
+- An author may sort a collection: under `quizzes/` and `themes/`, a folder that holds no manifest but other folders is a sorting folder, read up to three levels deep. The index is the same whatever the sorting.
 - Media files the quiz no longer uses (left over from an earlier version) stay in the folder but are left out of the zip, with a note.
 - The first run, with an empty `quizzes/` folder, publishes an empty index and does not fail.
 - **Themes** follow the same rules in `themes/`: one folder = one theme exported from QuizDock's themes page, unzipped (`theme.json` and `media/`). Its short name is the theme's `slug`, else one made from its name as QuizDock names the export.

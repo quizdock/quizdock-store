@@ -204,3 +204,40 @@ test('a preview that is too heavy or not a PNG is left out with a warning, the q
   assert.match(report.find((r) => r.file === 'fake').warnings.join(), /not a PNG/);
   assert.ok(report.every((r) => r.errors.length === 0));
 });
+
+test('an author sorts a collection into folders of their own, quizzes and themes alike', () => {
+  const root = mkdtempSync(join(tmpdir(), 'qs-'));
+  const themesDir = join(root, 'themes');
+  mkdirSync(themesDir);
+  writeFolder(join(themesDir, 'seasons'), 'autumn.quizdock-theme', themeFiles());
+  const { index, report } = run(
+    (dir) => {
+      writeFolder(join(dir, 'geography', 'europe'), 'capitals.quizdock');
+      writeFolder(join(dir, 'music'), '80s', files(manifest({ slug: '80s-music', title: '80s music' })));
+      writeFolder(dir, 'flat', files(manifest({ slug: 'flat', title: 'Flat' })));
+      writeFileSync(join(dir, 'music', 'notes.txt'), 'x');
+    },
+    { themesDir },
+  );
+  assert.deepEqual(index.quizzes.map((q) => q.slug), ['80s-music', 'flat', 'world-capitals']);
+  assert.deepEqual(index.themes.map((t) => t.slug), ['autumn']);
+  assert.deepEqual(
+    report.map((r) => [r.file, r.errors.length]),
+    [
+      ['flat', 0],
+      ['geography/europe/capitals.quizdock', 0],
+      ['music/80s', 0],
+      ['music/notes.txt', 1],
+      ['themes/seasons/autumn.quizdock-theme', 0],
+    ],
+  );
+});
+
+test('a folder without a quiz and without folders is still reported as an incomplete quiz', () => {
+  const { index, report } = run((dir) => {
+    mkdirSync(join(dir, 'broken', 'media'), { recursive: true });
+    writeFileSync(join(dir, 'broken', 'media', 'a.webp'), 'x');
+  });
+  assert.equal(index.quizzes.length, 0);
+  assert.match(report[0].errors[0], /holds no quiz\.json/);
+});

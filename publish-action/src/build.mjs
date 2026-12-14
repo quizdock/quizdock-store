@@ -13,6 +13,8 @@ import {
 export const TEMPLATE_NAME = 'quizdock-store-collection';
 /** The most quizzes QuizDock reads from one source: an index with more is refused whole. */
 export const MAX_QUIZZES = 500;
+/** How deep an author's own sorting folders may go under `quizzes/` or `themes/`. */
+const MAX_DEPTH = 3;
 /** The optional picture of an entry, next to its manifest. */
 const PREVIEW = 'preview.png';
 const PREVIEW_MAX_BYTES = 500 * 1024;
@@ -52,7 +54,7 @@ export function buildIndex(options) {
 
   const report = [];
   const valid = [];
-  for (const { name, kind } of listEntries(dir)) {
+  for (const { name, kind } of listEntries(dir, 'quiz.json')) {
     if (kind === 'file') {
       report.push({ file: name, path: name, errors: [strayFileMessage(name)], warnings: [] });
       continue;
@@ -177,18 +179,33 @@ export function buildZip(manifest, media, name = 'quiz.json') {
 }
 
 /** What sits in the quizzes folder: quiz folders, and anything else to report. */
-function listEntries(dir) {
+function listEntries(dir, manifestName, prefix = '', depth = 0) {
   let names;
   try {
-    names = readdirSync(dir);
+    names = readdirSync(join(dir, prefix));
   } catch (err) {
     if (err.code === 'ENOENT') return []; // the first run
     throw err;
   }
-  return names
-    .filter((name) => !name.startsWith('.'))
-    .sort()
-    .map((name) => ({ name, kind: statSync(join(dir, name)).isDirectory() ? 'folder' : 'file' }));
+  const entries = [];
+  for (const name of names.filter((n) => !n.startsWith('.')).sort()) {
+    const path = prefix ? `${prefix}/${name}` : name;
+    if (!statSync(join(dir, path)).isDirectory()) entries.push({ name: path, kind: 'file' });
+    else if (depth < MAX_DEPTH && isGroup(join(dir, path), manifestName))
+      entries.push(...listEntries(dir, manifestName, path, depth + 1));
+    else entries.push({ name: path, kind: 'folder' });
+  }
+  return entries;
+}
+
+/**
+ * A folder an author made to sort a collection: it holds no manifest of its own,
+ * only other folders. `media` is the one folder an entry itself holds.
+ */
+function isGroup(folder, manifestName) {
+  const names = readdirSync(folder).filter((n) => !n.startsWith('.'));
+  if (names.includes(manifestName)) return false;
+  return names.some((n) => n !== 'media' && statSync(join(folder, n)).isDirectory());
 }
 
 function strayFileMessage(name) {
@@ -209,7 +226,7 @@ function buildThemes(options, report, outDir) {
   const { themesDir, baseUrl, maxBytes, host, vendor } = options;
   const folder = themesDir.split(/[\\/]/).filter(Boolean).pop();
   const valid = [];
-  for (const { name, kind } of listEntries(themesDir)) {
+  for (const { name, kind } of listEntries(themesDir, 'theme.json')) {
     const file = `${folder}/${name}`;
     if (kind === 'file') {
       report.push({ file, path: name, root: folder, errors: [strayThemeMessage(name)], warnings: [] });
