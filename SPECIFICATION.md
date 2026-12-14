@@ -141,7 +141,7 @@ On every push to the default branch:
 4. **Update a single rolling release** (tag `quizzes`). It uploads new or changed zips and deletes removed ones. Unchanged quizzes are never re-uploaded.
 5. **Regenerate `index.json`** and attach it to the same release.
 
-The CLI is a standalone Node script. It runs just as well in GitLab CI, Forgejo Actions or by hand, and it can write a plain static folder instead of a release.
+The CLI is a standalone Node script. It runs just as well in GitLab CI, Forgejo Actions or by hand, and it can write a plain static folder instead of a release. Only GitHub has a ready-made workflow today: the step that publishes the folder as a release on Gitea, Forgejo, GitLab or another forge is not written. Contributions are welcome.
 
 ### `index.json`
 
@@ -156,7 +156,7 @@ The CLI is a standalone Node script. It runs just as well in GitLab CI, Forgejo 
       "id": "github.com/alice/world-capitals",
       "slug": "world-capitals",
       "url": "https://…/world-capitals.quizdock.zip",
-      "preview": "https://…/world-capitals.quizdock.preview.png",
+      "preview": "https://…/world-capitals.quizdock.preview.webp",
       "sha256": "…",
       "size": 1843200,
       "bundleVersion": 3,
@@ -189,7 +189,7 @@ The CLI is a standalone Node script. It runs just as well in GitLab CI, Forgejo 
 }
 ```
 
-Every entry says its `kind` (`quiz`, `theme`); `themes` is empty in a source without themes. A quiz's `updatedAt` is its bundle's, and `null` for a bundle without one (the field is optional there): a reader must take both. An entry's `preview` is the address of its picture, or `null`: an author may put a `preview.png` (500 kB at most) next to `quiz.json` or `theme.json`, which the action publishes beside the zip, never inside it. A reader shows its own default picture for an entry without one, and crops the picture to its own frame; an index published before the field has none, so a reader must take its absence. A reader of the first index version, which knows only `quizzes`, reads it unchanged. A theme's identity sits under `themes/`, so a quiz and a theme may share a slug.
+Every entry says its `kind` (`quiz`, `theme`); `themes` is empty in a source without themes. A quiz's `updatedAt` is its bundle's, and `null` for a bundle without one (the field is optional there): a reader must take both. An entry's `preview` is the address of its picture, or `null`: an author may put a `preview.webp`, or a `preview.png`, (500 kB at most) next to `quiz.json` or `theme.json`, which the action publishes beside the zip, never inside it. A reader shows its own default picture for an entry without one, and crops the picture to its own frame; an index published before the field has none, so a reader must take its absence. A reader of the first index version, which knows only `quizzes`, reads it unchanged. A theme's identity sits under `themes/`, so a quiz and a theme may share a slug.
 
 URLs are absolute: QuizDock never builds a URL from a platform's naming scheme.
 
