@@ -20,11 +20,17 @@ For `quizdock/quizdock-store` and the author template `quizdock/quizdock-store-c
 
 Each answer updates `CONTRIBUTING.md`, the template's `README.md` and the checklist at the end of `SPECIFICATION.md`.
 
+## Samples and site
+
+- [ ] `quizdock-store-samples`, created from the template, publishes QuizDock's sample quizzes (generated at each QuizDock release).
+- [ ] An end-to-end trial: a trial registry on a branch, read by a QuizDock dev instance; `main`'s registry stays empty.
+- [ ] The site's `/store` page and `store.json`, built from the registry.
+
 ## Opening
 
 - [ ] quizdock-store: remove "Submissions are not open yet" from `README.md` and `CONTRIBUTING.md`.
 - [ ] Both repositories: drop "(in preparation)" from their GitHub description.
-- [ ] Seed `registry.json` with the sample quizzes, published from a repository of the project, so the catalogue is not empty on day one.
+- [ ] Seed `registry.json` with `quizdock-store-samples`, so the catalogue is not empty on day one.
 
 ## After opening
 

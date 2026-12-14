@@ -2,7 +2,7 @@
 
 A community catalogue of quiz templates for [QuizDock](https://github.com/quizdock/quizdock).
 
-**Status: in preparation.** The registry is empty and submissions are not open yet. The publication tool (CLI and action) and the author template's workflow come next; the end-to-end test with a new GitHub account (see the end of this document) comes before opening.
+**Status: in preparation.** The registry is empty and submissions are not open yet. The publication tool (CLI and action), the author template and QuizDock's community page exist; what remains before opening is in [TODO.md](TODO.md).
 
 ## Principles
 
@@ -19,14 +19,37 @@ A community catalogue of quiz templates for [QuizDock](https://github.com/quizdo
 4. **Shortest path for non-developers.** A contributor needs a GitHub account and a browser. No git, no command line, no file to write by hand. If a step needs explaining, the step is wrong.
 5. **Clonable.** Any organization can run a closed copy on another forge, or with no forge at all. No hard-coded organization, host or URL pattern.
 
-## Repositories
+## Framework
 
-| Repository | Role |
-| --- | --- |
-| `quizdock-store` | Registry, registration form, contributor guide, CLI and the action that wraps it |
-| `quizdock-store-collection` | GitHub template repository, and the name every author repository should keep (a different name only triggers a warning) |
+### Repositories
 
-The format lives in `quiz-dock` ([quizdock/quizdock#21](https://github.com/quizdock/quizdock/issues/21) for the discussion). `quizdock-store` validates against the bundle JSON Schema QuizDock publishes, one file per manifest version (`schema/quiz-bundle.v3.json`, from [quizdock/quizdock#84](https://github.com/quizdock/quizdock/pull/84)).
+| Repository | Role | Who writes in it |
+| --- | --- | --- |
+| `quizdock` | QuizDock. Reads the registries in its `QUIZ_STORE_URL`, shows the *Community* page, imports an independent copy | QuizDock's maintainers |
+| `quizdock-store` | The store: `registry.json` (the admitted sources), the registration form, the authors' guide, this specification, the CLI and the action that wraps it | The store's maintainers |
+| `quizdock-store-collection` | The GitHub template, holding no quiz. Every author creates `<vendor>/quizdock-store-collection` from it: their collection of quizzes and themes | Each author, in their own copy |
+| `quizdock-store-samples` | QuizDock's sample quizzes, published as any author's. Generated from QuizDock's own samples at each release, never edited by hand | QuizDock's release |
+| `quizdock.github.io` | The `/store` page, to browse the catalogue and learn to publish, and `store.json`, the merged catalogue. Built from the registry | The site's build |
+
+The template's name is every author repository's name, so it names what an author's repository is. A repository with another name (as `quizdock-store-samples`) publishes all the same, with a warning.
+
+### Roles
+
+- **Author**: creates a collection from the template, uploads exports for publication into it, registers once through the form.
+- **Store maintainer**: reviews a source when it registers, adds it to the registry, removes it on report.
+- **Instance operator**: opens the flow or not (`QUIZ_STORE_URL`, off by default) and picks the registries.
+- **Host**: browses *Community* in their instance, or `/store` on the site, and takes an independent copy.
+
+### Flows
+
+1. **Publish**: export for publication → the unzipped folder uploaded into the collection → the action validates it, builds the zips and `index.json` in the release `quizzes`.
+2. **Admit**: the registration form → the maintainer's review → a pull request on `registry.json`.
+3. **Take a copy**: the instance reads the registry, then the indexes, downloads the zip from the allowed hosts, checks its sha256 → QuizDock's ordinary importer → an independent draft.
+4. **Browse without an instance**: the site's `/store` page and `store.json`, built from the registry daily and when it changes. A visitor's browser calls no registry; instances read the registry, never `store.json`.
+
+### Format
+
+The format lives in `quizdock` ([quizdock/quizdock#21](https://github.com/quizdock/quizdock/issues/21) for the discussion). `quizdock-store` validates against the bundle JSON Schema QuizDock publishes, one file per manifest version (`schema/quiz-bundle.v3.json`, from [quizdock/quizdock#84](https://github.com/quizdock/quizdock/pull/84)).
 
 **Pinning.** The schema reaches QuizDock's `main` branch with its next release. Until then the CLI carries a copy, with the QuizDock commit it comes from; from that release on, it pins the file at the release tag.
 
@@ -197,7 +220,7 @@ URLs are absolute: QuizDock never builds a URL from a platform's naming scheme.
 
 ## On the QuizDock side: an inbound flow under a whitelist
 
-- **`QUIZ_STORE_URL` is a whitelist of registries.** It holds the official registry by default. **Emptying it closes the flow**: no store page, no outgoing request.
+- **`QUIZ_STORE_URL` is a whitelist of registries**, empty by default: **unset or empty, the flow is closed**, no store page, no outgoing request. The operator turns it on with the official registry, `https://raw.githubusercontent.com/quizdock/quizdock-store/main/registry.json`, or a closed store's.
 - **Downloads may only reach the hosts on a second list**: the registry hosts plus the hosts named by the administrator, for example GitHub's release asset host. Every redirect is checked against this same list, and private or loopback addresses are refused.
 - Everything read from a registry, an index or a zip is untrusted input: sha256 checked against the index, then the importer and its archive limits.
 
