@@ -9296,8 +9296,8 @@ async function main() {
   const outDir = mkdtempSync(join3(tmpdir(), "quizzes-"));
   const workspace = env.GITHUB_WORKSPACE ?? process.cwd();
   const result = buildIndex({
-    dir: join3(workspace, input("directory", "quizzes")),
-    themesDir: join3(workspace, input("themes-directory", "themes")),
+    dir: join3(workspace, "quizzes"),
+    themesDir: join3(workspace, "themes"),
     outDir,
     baseUrl: `${server}/${repository}/releases/download/${tag}`,
     maxBytes: maxBytesFrom(input("max-mb", "20")),
@@ -9310,11 +9310,10 @@ async function main() {
   const markdown = reportMarkdown(result);
   if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, markdown);
   process.stdout.write(markdown);
-  const dirName = input("directory", "quizzes");
   for (const notice of result.notices) console.log(`::notice::${notice}`);
   let failed = false;
   for (const r of result.report) {
-    const file = `${r.root ?? dirName}/${r.path}`;
+    const file = `${r.root ?? "quizzes"}/${r.path}`;
     for (const w of r.warnings) console.log(`::warning file=${file}::${w}`);
     for (const e of r.errors) {
       console.log(`::error file=${file}::${e}`);

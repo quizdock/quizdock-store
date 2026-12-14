@@ -4,12 +4,6 @@ inputs:
   token:
     description: Token allowed to write releases.
     default: ${{ github.token }}
-  directory:
-    description: Folder holding the quiz folders.
-    default: quizzes
-  themes-directory:
-    description: Folder holding the theme folders.
-    default: themes
   max-mb:
     description: Largest bundle accepted, in MB.
     default: '20'
