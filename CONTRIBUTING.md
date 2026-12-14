@@ -7,7 +7,7 @@ You need a GitHub account and [QuizDock](https://github.com/quizdock/quizdock). 
 **Before you start (once)**
 
 1. Create a GitHub account.
-2. Open [quizdock/quizdock-extensions](https://github.com/quizdock/quizdock-extensions) → **Use this template** → **Create a new repository**. Name it **`quizdock-extensions`** and keep it **Public**.
+2. Open [quizdock/quizdock-store-collection](https://github.com/quizdock/quizdock-store-collection) → **Use this template** → **Create a new repository**. Name it **`quizdock-store-collection`** and keep it **Public**.
 
 **Publish a quiz**
 

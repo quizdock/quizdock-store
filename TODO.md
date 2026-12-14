@@ -1,6 +1,6 @@
 # Remaining actions
 
-For `quizdock/quizdock-store` and the author template `quizdock/quizdock-extensions`, until the store opens. The template gets no TODO file of its own: everything in it is copied into every author repository.
+For `quizdock/quizdock-store` and the author template `quizdock/quizdock-store-collection`, until the store opens. The template gets no TODO file of its own: everything in it is copied into every author repository.
 
 ## Waiting on QuizDock
 

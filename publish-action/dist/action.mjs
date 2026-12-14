@@ -8944,7 +8944,7 @@ function validateThemeFiles(files) {
 }
 
 // src/build.mjs
-var TEMPLATE_NAME = "quizdock-extensions";
+var TEMPLATE_NAME = "quizdock-store-collection";
 var ZIP_DATE = new Date(1980, 0, 1, 0, 0, 0);
 function buildIndex(options) {
   const { dir, outDir, baseUrl, maxBytes, host, vendor } = options;

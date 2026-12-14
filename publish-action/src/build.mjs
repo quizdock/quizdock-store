@@ -10,7 +10,7 @@ import {
   validateThemeFiles,
 } from './validate.mjs';
 
-export const TEMPLATE_NAME = 'quizdock-extensions';
+export const TEMPLATE_NAME = 'quizdock-store-collection';
 
 /**
  * A fixed date for every entry, built from local fields: fflate writes the

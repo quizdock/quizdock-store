@@ -24,7 +24,7 @@ A community catalogue of quiz templates for [QuizDock](https://github.com/quizdo
 | Repository | Role |
 | --- | --- |
 | `quizdock-store` | Registry, registration form, contributor guide, CLI and the action that wraps it |
-| `quizdock-extensions` | GitHub template repository, and the name every author repository should keep (a different name only triggers a warning) |
+| `quizdock-store-collection` | GitHub template repository, and the name every author repository should keep (a different name only triggers a warning) |
 
 The format lives in `quiz-dock` ([quizdock/quizdock#21](https://github.com/quizdock/quizdock/issues/21) for the discussion). `quizdock-store` validates against the bundle JSON Schema QuizDock publishes, one file per manifest version (`schema/quiz-bundle.v3.json`, from [quizdock/quizdock#84](https://github.com/quizdock/quizdock/pull/84)).
 
@@ -40,7 +40,7 @@ Proposal: **`<forge host>/<vendor>/<slug>`**, for example `github.com/alice/worl
 | vendor | The account that owns the repository | the CLI, from the CI context |
 | slug | The bundle `slug`, confirmed by the author in QuizDock's publication export | QuizDock |
 
-- **Every author repository has the same name**, the name of the template (`<vendor>/quizdock-extensions`), as in Homebrew taps. One vendor has one source, so host and vendor are enough to locate it.
+- **Every author repository has the same name**, the name of the template (`<vendor>/quizdock-store-collection`), as in Homebrew taps. One vendor has one source, so host and vendor are enough to locate it.
 - **Globally unique with no central counter and no list of providers.** Host names are unique, the forge guarantees unique vendors, and the file system guarantees unique slugs within a repository.
 - **The identity only appears in `index.json`.** It is never used as a file name. The contributor never types it. The imported copy in QuizDock carries nothing of it ([quizdock/quizdock#39](https://github.com/quizdock/quizdock/issues/39)).
 - **Known limits:**
@@ -49,9 +49,9 @@ Proposal: **`<forge host>/<vendor>/<slug>`**, for example `github.com/alice/worl
 
 - **Wrong repository name:** the CLI publishes anyway and shows a warning in the publication report. The registry entry holds the full index URL, so nothing breaks; only the convention is lost.
 
-## Author repository (created from `quizdock-extensions`)
+## Author repository (created from `quizdock-store-collection`)
 
-    alice/quizdock-extensions
+    alice/quizdock-store-collection
       quizzes/
         world-capitals.quizdock/
           quiz.json
@@ -179,7 +179,7 @@ URLs are absolute: QuizDock never builds a URL from a platform's naming scheme.
     {
       "host": "github.com",
       "vendor": "alice",
-      "index": "https://github.com/alice/quizdock-extensions/releases/download/quizzes/index.json",
+      "index": "https://github.com/alice/quizdock-store-collection/releases/download/quizzes/index.json",
       "addedAt": "2026-10-01"
     }
   ]
@@ -218,7 +218,7 @@ Run these tests with a brand-new GitHub account:
 - [ ] Whether two-factor authentication is required at once or after a grace period, for an account that pushes.
 - [ ] After sign-up, GitHub brings the user back to the page they came from.
 - [ ] Dragging a folder (with its `media/` sub-folder) onto GitHub's *Upload files* keeps its structure, in the common browsers.
-- [ ] Whether "Use this template" proposes the template's name or leaves the field empty (the guide assumes the author types `quizdock-extensions`).
+- [ ] Whether "Use this template" proposes the template's name or leaves the field empty (the guide assumes the author types `quizdock-store-collection`).
 
 Also note: the history keeps every version of `quiz.json` and each distinct media file once. Updating a quiz whose media did not change adds almost nothing.
 

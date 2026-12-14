@@ -21,11 +21,11 @@ function run(setup, options = {}) {
   const result = buildIndex({
     dir,
     outDir,
-    baseUrl: 'https://github.com/alice/quizdock-extensions/releases/download/quizzes/',
+    baseUrl: 'https://github.com/alice/quizdock-store-collection/releases/download/quizzes/',
     maxBytes: 20 * MB,
     host: 'github.com',
     vendor: 'alice',
-    repository: 'quizdock-extensions',
+    repository: 'quizdock-store-collection',
     now: new Date('2026-09-25T12:00:00Z'),
     ...options,
   });
@@ -40,7 +40,7 @@ test('builds one zip per quiz folder, named after its slug, with an index', () =
   assert.deepEqual(readdirSync(outDir).sort(), ['80s-music.quizdock.zip', 'index.json', 'world-capitals.quizdock.zip']);
   const entry = index.quizzes.find((q) => q.slug === 'world-capitals');
   assert.equal(entry.id, 'github.com/alice/world-capitals');
-  assert.equal(entry.url, 'https://github.com/alice/quizdock-extensions/releases/download/quizzes/world-capitals.quizdock.zip');
+  assert.equal(entry.url, 'https://github.com/alice/quizdock-store-collection/releases/download/quizzes/world-capitals.quizdock.zip');
   assert.equal(entry.questionCount, 1);
   assert.deepEqual(JSON.parse(readFileSync(join(outDir, 'index.json'), 'utf8')), index);
   // The zip it builds is a bundle QuizDock (and the store) reads.
@@ -113,7 +113,7 @@ test('the first run, with no quiz yet, publishes an empty index', () => {
 test('another repository name only brings a notice', () => {
   const { index, notices } = run((dir) => writeFolder(dir, 'q'), { repository: 'my-quizzes' });
   assert.equal(index.quizzes.length, 1);
-  assert.match(notices[0], /"my-quizzes" rather than "quizdock-extensions"/);
+  assert.match(notices[0], /"my-quizzes" rather than "quizdock-store-collection"/);
 });
 
 test('publishes the themes folder too, each theme its own zip and index entry', () => {

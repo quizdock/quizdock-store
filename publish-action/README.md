@@ -4,7 +4,7 @@ Validates the quizzes of a folder (one sub-folder per quiz: an unzipped QuizDock
 
 ## GitHub Action
 
-Used by the author template ([quizdock/quizdock-extensions](https://github.com/quizdock/quizdock-extensions)):
+Used by the author template ([quizdock/quizdock-store-collection](https://github.com/quizdock/quizdock-store-collection)):
 
 ```yaml
 permissions:

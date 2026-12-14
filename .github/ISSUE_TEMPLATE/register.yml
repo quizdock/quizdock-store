@@ -1,5 +1,5 @@
 name: Register my quizzes
-description: Add your quizdock-extensions repository to the QuizDock community store.
+description: Add your quizdock-store-collection repository to the QuizDock community store.
 title: "Register: "
 labels: [registration]
 body:
@@ -13,8 +13,8 @@ body:
     id: repository
     attributes:
       label: Your repository
-      description: The address of the repository you created from the quizdock-extensions template.
-      placeholder: https://github.com/your-name/quizdock-extensions
+      description: The address of the repository you created from the quizdock-store-collection template.
+      placeholder: https://github.com/your-name/quizdock-store-collection
     validations:
       required: true
   - type: checkboxes
