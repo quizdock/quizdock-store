@@ -78,3 +78,26 @@ test('a quiz written as its steps, as QuizDock exports it now, is accepted', () 
   assert.equal(questionCount(json), json.steps.filter((s) => s.type !== 'slide').length);
   assert.ok(questionCount(json) > 0);
 });
+
+test('a sound without its duration and waveform is refused: QuizDock could not import the quiz', () => {
+  const withSound = (meta) =>
+    files(
+      manifest({}, {
+        items: [{ ...question, audio: 'media/anthem.mp3' }],
+        media: {
+          'media/paris.webp': { alt: 'Paris', credit: 'Own work' },
+          'media/anthem.mp3': { credit: 'Own work', ...meta },
+        },
+      }),
+      { 'media/paris.webp': new Uint8Array(100), 'media/anthem.mp3': new Uint8Array(100) },
+    );
+  const peaks = Array.from({ length: 200 }, () => 0.3);
+  const measured = validateFiles(withSound({ durationMs: 25000, peaks }));
+  assert.equal(measured.ok, true, errorOf(measured));
+  for (const meta of [{}, { durationMs: 25000 }, { peaks }]) {
+    const result = validateFiles(withSound(meta));
+    assert.equal(result.ok, false);
+    assert.match(errorOf(result), /1 sound\(s\) come without their duration and waveform \(media\/anthem\.mp3\)/);
+    assert.match(errorOf(result), /add it to your quiz there/);
+  }
+});

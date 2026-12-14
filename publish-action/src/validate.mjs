@@ -18,6 +18,8 @@ const schema = JSON.parse(
 
 export const LICENSES = ['CC0-1.0', 'CC-BY-4.0', 'CC-BY-SA-4.0'];
 const LANGUAGE_RE = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
+/** The sounds QuizDock stores: MP3, and AAC in an M4A. */
+const SOUND_RE = /\.(mp3|m4a)$/i;
 const MEDIA_PATH_RE = /^media\/[A-Za-z0-9][A-Za-z0-9._-]{0,120}$/;
 const MARKDOWN_MEDIA_RE = /\]\((media\/[A-Za-z0-9][A-Za-z0-9._-]{0,120})\)/g;
 const MB = 1024 * 1024;
@@ -101,6 +103,20 @@ export function validateFiles(files) {
   if (missing.length) {
     errors.push(
       `The folder lacks media the quiz uses (${missing.slice(0, 3).join(', ')}${missing.length > 3 ? '…' : ''}). In QuizDock, ${EXPORT_AGAIN}.`,
+    );
+  }
+  // QuizDock draws a sound from the duration and the waveform its editor measured, without
+  // decoding the file: its import refuses a sound that comes without them.
+  const unmeasured = used.filter((path) => {
+    const meta = manifest.media?.[path];
+    return (
+      SOUND_RE.test(path) &&
+      !(Number.isFinite(meta?.durationMs) && meta.durationMs > 0 && Array.isArray(meta?.peaks) && meta.peaks.length)
+    );
+  });
+  if (unmeasured.length) {
+    errors.push(
+      `${unmeasured.length} sound(s) come without their duration and waveform (${unmeasured.slice(0, 3).join(', ')}${unmeasured.length > 3 ? '…' : ''}), so QuizDock could not import the quiz. QuizDock measures a sound when it is added in the editor: add it to your quiz there, ${EXPORT_AGAIN}.`,
     );
   }
   if (errors.length) return fail(...errors);
