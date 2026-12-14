@@ -2,7 +2,7 @@
 
 > Submissions are not open yet. This guide describes how it will work.
 
-You need a GitHub account and [QuizDock](https://github.com/quizdock/quizdock). No git, no command line.
+For now, you need a GitHub account and [QuizDock](https://github.com/quizdock/quizdock): collections are published from GitHub, and other forges may follow.
 
 **Before you start (once)**
 
