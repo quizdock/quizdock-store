@@ -16,7 +16,7 @@ steps:
 
 `@main` until the store is stable: the action is not versioned yet.
 
-Inputs: `directory` (default `quizzes`), `themes-directory` (default `themes`), `max-mb` (default `20`), `tag` (default `quizzes`), `token` (default the workflow token). Invalid quizzes and themes are left out and reported, and the job fails; the valid ones are published anyway. The zips exist only in the release, never in the repository.
+The quizzes are read from `quizzes/` and the themes from `themes/`, the directories every collection uses. Inputs: `max-mb` (default `20`), `tag` (default `quizzes`), `token` (default the workflow token). Invalid quizzes and themes are left out and reported, and the job fails; the valid ones are published anyway. The zips exist only in the release, never in the repository.
 
 ## CLI
 
