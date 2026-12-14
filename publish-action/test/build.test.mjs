@@ -149,7 +149,6 @@ test('publishes the themes folder too, each theme its own zip and index entry', 
   const autumn = index.themes.find((t) => t.slug === 'autumn');
   assert.equal(autumn.kind, 'theme');
   assert.equal(autumn.id, 'github.com/alice/themes/autumn');
-  assert.equal(autumn.folder, 'autumn.quizdock-theme (1)');
   assert.equal(autumn.parent, 'classic');
   const zip = unzipSync(new Uint8Array(readFileSync(join(outDir, 'autumn.quizdock-theme.zip'))));
   assert.deepEqual(Object.keys(zip).sort(), ['media/leaves.webp', 'theme.json']);
@@ -170,18 +169,4 @@ test('a theme with an imported font needs a font licence the store accepts', () 
   const ok = run(null, { themesDir });
   assert.equal(ok.index.themes.length, 1);
   assert.deepEqual(ok.report[0].errors, []);
-});
-
-test('each entry names its folder, whatever the author called it', () => {
-  const { index } = run((dir) => {
-    writeFolder(dir, 'world-capitals.quizdock (1)');
-    writeFolder(dir, 'music', files(manifest({ slug: '80s-music', title: '80s music', tags: ['music'] })));
-  });
-  assert.deepEqual(
-    index.quizzes.map((q) => [q.slug, q.folder]),
-    [
-      ['80s-music', 'music'],
-      ['world-capitals', 'world-capitals.quizdock (1)'],
-    ],
-  );
 });

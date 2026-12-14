@@ -118,7 +118,7 @@ export function buildIndex(options) {
 
   mkdirSync(outDir, { recursive: true });
   const quizzes = published
-    .map(({ entry, zip, manifest }) => {
+    .map(({ zip, manifest }) => {
       const { quiz } = manifest;
       const asset = `${quiz.slug}.quizdock.zip`;
       writeFileSync(join(outDir, asset), zip);
@@ -127,7 +127,6 @@ export function buildIndex(options) {
         id: `${host}/${vendor}/${quiz.slug}`,
         slug: quiz.slug,
         url: `${baseUrl.replace(/\/$/, '')}/${asset}`,
-        folder: entry.file,
         sha256: createHash('sha256').update(zip).digest('hex'),
         size: zip.length,
         bundleVersion: manifest.version ?? 0,
@@ -219,7 +218,7 @@ function buildThemes(options, report, outDir) {
       continue;
     }
     const zip = buildZip(files['theme.json'], result.media, 'theme.json');
-    const entry = { file, path, root: folder, folder: name, errors: [], warnings: result.warnings };
+    const entry = { file, path, root: folder, errors: [], warnings: result.warnings };
     report.push(entry);
     if (zip.length > maxBytes) {
       entry.errors.push(`The theme weighs ${megabytes(zip.length)}, over the ${megabytes(maxBytes)} limit. Lighten its pictures or sounds in QuizDock, then export it again.`);
@@ -236,7 +235,7 @@ function buildThemes(options, report, outDir) {
       }
       continue;
     }
-    const { entry, zip, manifest } = group[0];
+    const { zip, manifest } = group[0];
     const { theme } = manifest;
     const asset = `${slug}.quizdock-theme.zip`;
     writeFileSync(join(outDir, asset), zip);
@@ -245,7 +244,6 @@ function buildThemes(options, report, outDir) {
       id: `${host}/${vendor}/themes/${slug}`,
       slug,
       url: `${baseUrl.replace(/\/$/, '')}/${asset}`,
-      folder: entry.folder,
       sha256: createHash('sha256').update(zip).digest('hex'),
       size: zip.length,
       bundleVersion: manifest.version,
