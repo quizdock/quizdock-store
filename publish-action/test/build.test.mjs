@@ -170,3 +170,37 @@ test('a theme with an imported font needs a font licence the store accepts', () 
   assert.equal(ok.index.themes.length, 1);
   assert.deepEqual(ok.report[0].errors, []);
 });
+
+const png = (size = 64) => {
+  const bytes = new Uint8Array(size);
+  bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  return bytes;
+};
+
+test('a preview.png next to the manifest is published beside the zip, never inside it', () => {
+  const { index, outDir } = run((dir) => {
+    writeFolder(dir, 'with', { ...files(), 'preview.png': png() });
+    writeFolder(dir, 'without', files(manifest({ slug: 'plain', title: 'Plain' })));
+  });
+  const byslug = Object.fromEntries(index.quizzes.map((q) => [q.slug, q.preview]));
+  assert.equal(
+    byslug['world-capitals'],
+    'https://github.com/alice/quizdock-store-collection/releases/download/quizzes/world-capitals.quizdock.preview.png',
+  );
+  assert.equal(byslug.plain, null);
+  assert.ok(readdirSync(outDir).includes('world-capitals.quizdock.preview.png'));
+  const zipped = unzipSync(readFileSync(join(outDir, 'world-capitals.quizdock.zip')));
+  assert.ok(!Object.keys(zipped).includes('preview.png'));
+});
+
+test('a preview that is too heavy or not a PNG is left out with a warning, the quiz still published', () => {
+  const { index, report, outDir } = run((dir) => {
+    writeFolder(dir, 'heavy', { ...files(), 'preview.png': png(600 * 1024) });
+    writeFolder(dir, 'fake', { ...files(manifest({ slug: 'fake', title: 'Fake' })), 'preview.png': new Uint8Array(64) });
+  });
+  assert.deepEqual(index.quizzes.map((q) => q.preview), [null, null]);
+  assert.ok(!readdirSync(outDir).some((name) => name.endsWith('.png')));
+  assert.match(report.find((r) => r.file === 'heavy').warnings.join(), /weighs more than 500 kB/);
+  assert.match(report.find((r) => r.file === 'fake').warnings.join(), /not a PNG/);
+  assert.ok(report.every((r) => r.errors.length === 0));
+});

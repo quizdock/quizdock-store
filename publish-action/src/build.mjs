@@ -13,6 +13,10 @@ import {
 export const TEMPLATE_NAME = 'quizdock-store-collection';
 /** The most quizzes QuizDock reads from one source: an index with more is refused whole. */
 export const MAX_QUIZZES = 500;
+/** The optional picture of an entry, next to its manifest. */
+const PREVIEW = 'preview.png';
+const PREVIEW_MAX_BYTES = 500 * 1024;
+const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
 /**
  * A fixed date for every entry, built from local fields: fflate writes the
@@ -86,7 +90,7 @@ export function buildIndex(options) {
     }
     const entry = { file: name, path, slug: result.manifest.quiz.slug, errors: [], warnings: result.warnings };
     report.push(entry);
-    valid.push({ entry, zip, manifest: result.manifest });
+    valid.push({ entry, zip, manifest: result.manifest, preview: readPreview(join(dir, name), entry.warnings) });
   }
 
   // Two folders, one slug: two versions of a quiz, or two quizzes with the
@@ -118,15 +122,18 @@ export function buildIndex(options) {
 
   mkdirSync(outDir, { recursive: true });
   const quizzes = published
-    .map(({ zip, manifest }) => {
+    .map(({ zip, manifest, preview }) => {
       const { quiz } = manifest;
       const asset = `${quiz.slug}.quizdock.zip`;
       writeFileSync(join(outDir, asset), zip);
+      const picture = `${quiz.slug}.quizdock.${PREVIEW}`;
+      if (preview) writeFileSync(join(outDir, picture), preview);
       return {
         kind: 'quiz',
         id: `${host}/${vendor}/${quiz.slug}`,
         slug: quiz.slug,
         url: `${baseUrl.replace(/\/$/, '')}/${asset}`,
+        preview: preview ? `${baseUrl.replace(/\/$/, '')}/${picture}` : null,
         sha256: createHash('sha256').update(zip).digest('hex'),
         size: zip.length,
         bundleVersion: manifest.version ?? 0,
@@ -224,7 +231,13 @@ function buildThemes(options, report, outDir) {
       entry.errors.push(`The theme weighs ${megabytes(zip.length)}, over the ${megabytes(maxBytes)} limit. Lighten its pictures or sounds in QuizDock, then export it again.`);
       continue;
     }
-    valid.push({ entry, zip, manifest: result.manifest, slug: themeSlug(result.manifest.theme) });
+    valid.push({
+      entry,
+      zip,
+      manifest: result.manifest,
+      slug: themeSlug(result.manifest.theme),
+      preview: readPreview(join(themesDir, name), entry.warnings),
+    });
   }
   const themes = [];
   for (const [slug, group] of Map.groupBy(valid, (v) => v.slug)) {
@@ -235,15 +248,18 @@ function buildThemes(options, report, outDir) {
       }
       continue;
     }
-    const { zip, manifest } = group[0];
+    const { zip, manifest, preview } = group[0];
     const { theme } = manifest;
     const asset = `${slug}.quizdock-theme.zip`;
     writeFileSync(join(outDir, asset), zip);
+    const picture = `${slug}.quizdock-theme.${PREVIEW}`;
+    if (preview) writeFileSync(join(outDir, picture), preview);
     themes.push({
       kind: 'theme',
       id: `${host}/${vendor}/themes/${slug}`,
       slug,
       url: `${baseUrl.replace(/\/$/, '')}/${asset}`,
+      preview: preview ? `${baseUrl.replace(/\/$/, '')}/${picture}` : null,
       sha256: createHash('sha256').update(zip).digest('hex'),
       size: zip.length,
       bundleVersion: manifest.version,
@@ -254,6 +270,31 @@ function buildThemes(options, report, outDir) {
     });
   }
   return themes.sort((a, b) => a.slug.localeCompare(b.slug));
+}
+
+/**
+ * The picture an author may put next to `quiz.json` or `theme.json` to show the
+ * entry in a catalogue. It is optional and never part of the zip; one that cannot
+ * be used is a warning, the entry is published without it.
+ */
+function readPreview(folder, warnings) {
+  const full = join(folder, PREVIEW);
+  let bytes;
+  try {
+    if (!statSync(full).isFile()) return null;
+    if (statSync(full).size > PREVIEW_MAX_BYTES) {
+      warnings.push(`${PREVIEW} weighs more than ${PREVIEW_MAX_BYTES / 1024} kB: it is left out. Save it smaller (1280 × 720 is plenty) and upload it again.`);
+      return null;
+    }
+    bytes = readFileSync(full);
+  } catch {
+    return null;
+  }
+  if (!PNG.every((byte, i) => bytes[i] === byte)) {
+    warnings.push(`${PREVIEW} is not a PNG picture: it is left out. Export it as PNG and upload it again.`);
+    return null;
+  }
+  return bytes;
 }
 
 function strayThemeMessage(name) {

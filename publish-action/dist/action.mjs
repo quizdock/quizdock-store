@@ -8953,6 +8953,9 @@ function validateThemeFiles(files) {
 // src/build.mjs
 var TEMPLATE_NAME = "quizdock-store-collection";
 var MAX_QUIZZES = 500;
+var PREVIEW = "preview.png";
+var PREVIEW_MAX_BYTES = 500 * 1024;
+var PNG = [137, 80, 78, 71, 13, 10, 26, 10];
 var ZIP_DATE = new Date(1980, 0, 1, 0, 0, 0);
 function buildIndex(options) {
   const { dir, outDir, baseUrl, maxBytes, host, vendor } = options;
@@ -9001,7 +9004,7 @@ function buildIndex(options) {
     }
     const entry = { file: name, path, slug: result.manifest.quiz.slug, errors: [], warnings: result.warnings };
     report.push(entry);
-    valid.push({ entry, zip, manifest: result.manifest });
+    valid.push({ entry, zip, manifest: result.manifest, preview: readPreview(join(dir, name), entry.warnings) });
   }
   const bySlug = Map.groupBy(valid, (v) => v.manifest.quiz.slug);
   const published = [];
@@ -9025,15 +9028,18 @@ function buildIndex(options) {
     );
   }
   mkdirSync(outDir, { recursive: true });
-  const quizzes = published.map(({ zip, manifest }) => {
+  const quizzes = published.map(({ zip, manifest, preview }) => {
     const { quiz } = manifest;
     const asset = `${quiz.slug}.quizdock.zip`;
     writeFileSync(join(outDir, asset), zip);
+    const picture = `${quiz.slug}.quizdock.${PREVIEW}`;
+    if (preview) writeFileSync(join(outDir, picture), preview);
     return {
       kind: "quiz",
       id: `${host}/${vendor}/${quiz.slug}`,
       slug: quiz.slug,
       url: `${baseUrl.replace(/\/$/, "")}/${asset}`,
+      preview: preview ? `${baseUrl.replace(/\/$/, "")}/${picture}` : null,
       sha256: createHash("sha256").update(zip).digest("hex"),
       size: zip.length,
       bundleVersion: manifest.version ?? 0,
@@ -9111,7 +9117,13 @@ function buildThemes(options, report, outDir) {
       entry.errors.push(`The theme weighs ${megabytes(zip.length)}, over the ${megabytes(maxBytes)} limit. Lighten its pictures or sounds in QuizDock, then export it again.`);
       continue;
     }
-    valid.push({ entry, zip, manifest: result.manifest, slug: themeSlug(result.manifest.theme) });
+    valid.push({
+      entry,
+      zip,
+      manifest: result.manifest,
+      slug: themeSlug(result.manifest.theme),
+      preview: readPreview(join(themesDir, name), entry.warnings)
+    });
   }
   const themes = [];
   for (const [slug, group] of Map.groupBy(valid, (v) => v.slug)) {
@@ -9122,15 +9134,18 @@ function buildThemes(options, report, outDir) {
       }
       continue;
     }
-    const { zip, manifest } = group[0];
+    const { zip, manifest, preview } = group[0];
     const { theme } = manifest;
     const asset = `${slug}.quizdock-theme.zip`;
     writeFileSync(join(outDir, asset), zip);
+    const picture = `${slug}.quizdock-theme.${PREVIEW}`;
+    if (preview) writeFileSync(join(outDir, picture), preview);
     themes.push({
       kind: "theme",
       id: `${host}/${vendor}/themes/${slug}`,
       slug,
       url: `${baseUrl.replace(/\/$/, "")}/${asset}`,
+      preview: preview ? `${baseUrl.replace(/\/$/, "")}/${picture}` : null,
       sha256: createHash("sha256").update(zip).digest("hex"),
       size: zip.length,
       bundleVersion: manifest.version,
@@ -9141,6 +9156,25 @@ function buildThemes(options, report, outDir) {
     });
   }
   return themes.sort((a, b) => a.slug.localeCompare(b.slug));
+}
+function readPreview(folder, warnings) {
+  const full = join(folder, PREVIEW);
+  let bytes;
+  try {
+    if (!statSync(full).isFile()) return null;
+    if (statSync(full).size > PREVIEW_MAX_BYTES) {
+      warnings.push(`${PREVIEW} weighs more than ${PREVIEW_MAX_BYTES / 1024} kB: it is left out. Save it smaller (1280 \xD7 720 is plenty) and upload it again.`);
+      return null;
+    }
+    bytes = readFileSync2(full);
+  } catch {
+    return null;
+  }
+  if (!PNG.every((byte, i) => bytes[i] === byte)) {
+    warnings.push(`${PREVIEW} is not a PNG picture: it is left out. Export it as PNG and upload it again.`);
+    return null;
+  }
+  return bytes;
 }
 function strayThemeMessage(name) {
   if (name.toLowerCase().endsWith(".zip")) {
