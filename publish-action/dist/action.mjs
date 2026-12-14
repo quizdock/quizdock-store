@@ -8953,6 +8953,7 @@ function validateThemeFiles(files) {
 // src/build.mjs
 var TEMPLATE_NAME = "quizdock-store-collection";
 var MAX_QUIZZES = 500;
+var MAX_DEPTH = 3;
 var PREVIEW = "preview.png";
 var PREVIEW_MAX_BYTES = 500 * 1024;
 var PNG = [137, 80, 78, 71, 13, 10, 26, 10];
@@ -8967,7 +8968,7 @@ function buildIndex(options) {
   }
   const report = [];
   const valid = [];
-  for (const { name, kind } of listEntries(dir)) {
+  for (const { name, kind } of listEntries(dir, "quiz.json")) {
     if (kind === "file") {
       report.push({ file: name, path: name, errors: [strayFileMessage(name)], warnings: [] });
       continue;
@@ -9074,15 +9075,28 @@ function buildZip(manifest, media, name = "quiz.json") {
   for (const path of Object.keys(media).sort()) entries[path] = [media[path], { mtime: ZIP_DATE }];
   return zipSync(entries, { level: 6 });
 }
-function listEntries(dir) {
+function listEntries(dir, manifestName, prefix = "", depth = 0) {
   let names;
   try {
-    names = readdirSync2(dir);
+    names = readdirSync2(join(dir, prefix));
   } catch (err2) {
     if (err2.code === "ENOENT") return [];
     throw err2;
   }
-  return names.filter((name) => !name.startsWith(".")).sort().map((name) => ({ name, kind: statSync(join(dir, name)).isDirectory() ? "folder" : "file" }));
+  const entries = [];
+  for (const name of names.filter((n) => !n.startsWith(".")).sort()) {
+    const path = prefix ? `${prefix}/${name}` : name;
+    if (!statSync(join(dir, path)).isDirectory()) entries.push({ name: path, kind: "file" });
+    else if (depth < MAX_DEPTH && isGroup(join(dir, path), manifestName))
+      entries.push(...listEntries(dir, manifestName, path, depth + 1));
+    else entries.push({ name: path, kind: "folder" });
+  }
+  return entries;
+}
+function isGroup(folder, manifestName) {
+  const names = readdirSync2(folder).filter((n) => !n.startsWith("."));
+  if (names.includes(manifestName)) return false;
+  return names.some((n) => n !== "media" && statSync(join(folder, n)).isDirectory());
 }
 function strayFileMessage(name) {
   if (name.toLowerCase().endsWith(".zip")) {
@@ -9097,7 +9111,7 @@ function buildThemes(options, report, outDir) {
   const { themesDir, baseUrl, maxBytes, host, vendor } = options;
   const folder = themesDir.split(/[\\/]/).filter(Boolean).pop();
   const valid = [];
-  for (const { name, kind } of listEntries(themesDir)) {
+  for (const { name, kind } of listEntries(themesDir, "theme.json")) {
     const file = `${folder}/${name}`;
     if (kind === "file") {
       report.push({ file, path: name, root: folder, errors: [strayThemeMessage(name)], warnings: [] });

@@ -29,6 +29,10 @@ Fill in the [registration form](https://github.com/quizdock/quizdock-store/issue
 
 **Update a quiz or a theme:** export it again, unzip it, and upload the folder over the old one (delete the old folder if its name differs). **Remove it:** delete its folder.
 
+**Add a picture (optional):** put a file named `preview.png` in the quiz's or the theme's folder, next to `quiz.json` or `theme.json`. A store shows it on the card, cropped to its frame, so keep the subject in the middle; 1280 × 720 and under 500 kB is plenty. Without one, the store shows its own default picture.
+
+**Sort your collection (optional):** inside **quizzes** and **themes** you may make folders of your own, up to three levels deep (`quizzes/geography/europe/…`), and put the quiz and theme folders in them. Nothing changes for the store.
+
 > ⚠️ **You are responsible for every image, icon, sound and video you publish.**
 > Only use media you made yourself, or media under an open licence that allows
 > reuse (CC0, CC BY, CC BY-SA; avoid "NC" and "ND"), and credit them in QuizDock.
