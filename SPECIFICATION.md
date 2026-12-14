@@ -155,6 +155,7 @@ The CLI is a standalone Node script. It runs just as well in GitLab CI, Forgejo 
       "id": "github.com/alice/world-capitals",
       "slug": "world-capitals",
       "url": "https://…/world-capitals.quizdock.zip",
+      "folder": "world-capitals.quizdock",
       "sha256": "…",
       "size": 1843200,
       "bundleVersion": 3,
@@ -174,6 +175,7 @@ The CLI is a standalone Node script. It runs just as well in GitLab CI, Forgejo 
       "id": "github.com/alice/themes/autumn",
       "slug": "autumn",
       "url": "https://…/autumn.quizdock-theme.zip",
+      "folder": "autumn.quizdock-theme",
       "sha256": "…",
       "size": 48200,
       "bundleVersion": 1,
@@ -186,7 +188,7 @@ The CLI is a standalone Node script. It runs just as well in GitLab CI, Forgejo 
 }
 ```
 
-Every entry says its `kind` (`quiz`, `theme`); `themes` is empty in a source without themes. A quiz's `updatedAt` is its bundle's, and `null` for a bundle without one (the field is optional there): a reader must take both. A reader of the first index version, which knows only `quizzes`, reads it unchanged. A theme's identity sits under `themes/`, so a quiz and a theme may share a slug.
+Every entry says its `kind` (`quiz`, `theme`); `themes` is empty in a source without themes. A quiz's `updatedAt` is its bundle's, and `null` for a bundle without one (the field is optional there): a reader must take both. An entry's `folder` is the name of its folder in the source's repository, written by the publish action whatever the author called it. It is a name, never a path: each kind has its directory at the root of a collection (`quizzes/` for a quiz, `themes/` for a theme, one more for each kind to come), and the entry sits at `<directory>/<folder>`. An index published before the field has none, so a reader must take its absence. A reader of the first index version, which knows only `quizzes`, reads it unchanged. A theme's identity sits under `themes/`, so a quiz and a theme may share a slug.
 
 URLs are absolute: QuizDock never builds a URL from a platform's naming scheme.
 
