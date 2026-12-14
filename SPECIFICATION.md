@@ -49,9 +49,9 @@ The template's name is every author repository's name, so it names what an autho
 
 ### Format
 
-The format lives in `quizdock` ([quizdock/quizdock#21](https://github.com/quizdock/quizdock/issues/21) for the discussion). `quizdock-store` validates against the bundle JSON Schema QuizDock publishes, one file per manifest version (`schema/quiz-bundle.v3.json`, from [quizdock/quizdock#84](https://github.com/quizdock/quizdock/pull/84)).
+The format lives in `quizdock` ([quizdock/quizdock#21](https://github.com/quizdock/quizdock/issues/21) for the discussion). `quizdock-store` validates against the bundle JSON Schema QuizDock publishes, one file per manifest version (QuizDock's `schema/`, from [quizdock/quizdock#84](https://github.com/quizdock/quizdock/pull/84)). The newest validates every version up to its own: the store keeps that one, and publishes quizzes up to its version.
 
-**Pinning.** The schema reaches QuizDock's `main` branch with its next release. Until then the CLI carries a copy, with the QuizDock commit it comes from; from that release on, it pins the file at the release tag.
+**Pinning.** `publish-action/schema/` holds QuizDock's schema files at one release tag, named in its `SOURCE.md`; CI checks each file is identical to QuizDock's at that tag. Following a new QuizDock release means copying its files and changing the tag.
 
 ## Identity
 

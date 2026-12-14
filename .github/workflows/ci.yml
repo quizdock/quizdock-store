@@ -20,6 +20,8 @@ jobs:
           cache-dependency-path: publish-action/package-lock.json
       - run: npm ci
       - run: npm test
+      - name: schema/ matches QuizDock's at its tag
+        run: npm run check:schemas
       - name: dist/ matches the sources
         run: |
           npm run build

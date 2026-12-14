@@ -8022,7 +8022,7 @@ import { join as join3 } from "node:path";
 
 // src/build.mjs
 import { createHash } from "node:crypto";
-import { mkdirSync, readdirSync, readFileSync as readFileSync2, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync as readdirSync2, readFileSync as readFileSync2, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 // node_modules/fflate/esm/index.mjs
@@ -8744,11 +8744,17 @@ function zipSync(data, opts) {
 // src/validate.mjs
 var import__ = __toESM(require__(), 1);
 var import_ajv_formats = __toESM(require_dist(), 1);
-import { readFileSync } from "node:fs";
-var schema = JSON.parse(
-  readFileSync(new URL("../schema/quiz-bundle.v3.json", import.meta.url), "utf8")
+import { readdirSync, readFileSync } from "node:fs";
+var SCHEMA_DIR = new URL("../schema/", import.meta.url);
+var SUPPORTED_VERSION = Math.max(
+  ...readdirSync(SCHEMA_DIR).flatMap((name) => {
+    const m = /^quiz-bundle\.v(\d+)\.json$/.exec(name);
+    return m ? [Number(m[1])] : [];
+  })
 );
-var SUPPORTED_VERSION = 3;
+var schema = JSON.parse(
+  readFileSync(new URL(`quiz-bundle.v${SUPPORTED_VERSION}.json`, SCHEMA_DIR), "utf8")
+);
 var LICENSES = ["CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0"];
 var LANGUAGE_RE = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
 var MEDIA_PATH_RE = /^media\/[A-Za-z0-9][A-Za-z0-9._-]{0,120}$/;
@@ -8854,6 +8860,7 @@ function referencedMedia(manifest) {
   return paths;
 }
 function questionCount(manifest) {
+  if (Array.isArray(manifest.steps)) return manifest.steps.filter((step) => step.type !== "slide").length;
   return (manifest.items ?? []).filter((item) => item.kind === "question").length;
 }
 var themeSchema = JSON.parse(
@@ -9056,7 +9063,7 @@ function buildZip(manifest, media, name = "quiz.json") {
 function listEntries(dir) {
   let names;
   try {
-    names = readdirSync(dir);
+    names = readdirSync2(dir);
   } catch (err2) {
     if (err2.code === "ENOENT") return [];
     throw err2;
@@ -9152,7 +9159,7 @@ function readFolder(folder, manifestName, maxBytes) {
   }
   let media = [];
   try {
-    media = readdirSync(join(folder, "media"));
+    media = readdirSync2(join(folder, "media"));
   } catch {
   }
   for (const name of media.sort()) {
@@ -9184,7 +9191,7 @@ function reportMarkdown({ index, report, notices }) {
 
 // src/github.mjs
 import { createHash as createHash2 } from "node:crypto";
-import { readdirSync as readdirSync2, readFileSync as readFileSync3 } from "node:fs";
+import { readdirSync as readdirSync3, readFileSync as readFileSync3 } from "node:fs";
 import { join as join2 } from "node:path";
 async function syncRelease(options) {
   const { token, repository, tag, dir } = options;
@@ -9222,7 +9229,7 @@ async function syncRelease(options) {
   }
   release = await res.json();
   const assets = await listAssets(call, `${api}/repos/${repository}/releases/${release.id}/assets`);
-  const wanted = readdirSync2(dir).sort(
+  const wanted = readdirSync3(dir).sort(
     (a, b) => a === "index.json" ? 1 : b === "index.json" ? -1 : a.localeCompare(b)
   );
   const uploaded = [];

@@ -1,13 +1,20 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import { looksLikeZip, readArchive } from './archive.mjs';
 
-// The store follows QuizDock's format and never defines it (see schema/SOURCE.md).
-const schema = JSON.parse(
-  readFileSync(new URL('../schema/quiz-bundle.v3.json', import.meta.url), 'utf8'),
+// The store follows QuizDock's format and never defines it (see schema/SOURCE.md): the newest
+// manifest schema QuizDock published, which validates every version up to its own.
+const SCHEMA_DIR = new URL('../schema/', import.meta.url);
+export const SUPPORTED_VERSION = Math.max(
+  ...readdirSync(SCHEMA_DIR).flatMap((name) => {
+    const m = /^quiz-bundle\.v(\d+)\.json$/.exec(name);
+    return m ? [Number(m[1])] : [];
+  }),
 );
-const SUPPORTED_VERSION = 3;
+const schema = JSON.parse(
+  readFileSync(new URL(`quiz-bundle.v${SUPPORTED_VERSION}.json`, SCHEMA_DIR), 'utf8'),
+);
 
 export const LICENSES = ['CC0-1.0', 'CC-BY-4.0', 'CC-BY-SA-4.0'];
 const LANGUAGE_RE = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
@@ -168,6 +175,8 @@ function referencedMedia(manifest) {
 
 /** Questions in a manifest (slides do not count). */
 export function questionCount(manifest) {
+  // Written as its steps (version 11) or as its items (earlier versions).
+  if (Array.isArray(manifest.steps)) return manifest.steps.filter((step) => step.type !== 'slide').length;
   return (manifest.items ?? []).filter((item) => item.kind === 'question').length;
 }
 

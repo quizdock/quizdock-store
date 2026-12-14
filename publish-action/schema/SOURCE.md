@@ -1,8 +1,10 @@
 # Bundle schemas
 
-`quiz-bundle.v3.json` is a copy of the JSON Schema QuizDock publishes for its bundle manifest, version 3.
-`theme-bundle.v1.json` is a copy of the one for its theme bundle, version 1, from quizdock/quizdock commit `62345e26` (branch `dev`).
+Copies of the JSON Schemas QuizDock publishes in its `schema/` folder, at the release tag below:
 
-- Source: [quizdock/quizdock#84](https://github.com/quizdock/quizdock/pull/84), commit `866bb97`.
-- QuizDock defines the format; this store never edits the file.
-- Once a QuizDock release contains the schema, this copy is replaced by the file at that release tag, and a check keeps the two identical.
+- `quiz-bundle.v11.json`, the quiz bundle manifest. The newest version validates every version up to its own, so the store keeps only that one, and reads up to that version.
+- `theme-bundle.v1.json`, the theme bundle.
+
+Tag: v0.20.0
+
+QuizDock defines the format; this store never edits these files. To follow a new QuizDock release, replace them with the files at its tag and change the tag above: CI checks that each file is identical to QuizDock's at that tag (`npm run check:schemas`).

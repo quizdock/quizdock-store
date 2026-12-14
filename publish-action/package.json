@@ -12,7 +12,8 @@
   },
   "scripts": {
     "test": "node --test test/*.test.mjs",
-    "build": "esbuild src/action.mjs --bundle --platform=node --format=esm --target=node22 --outfile=dist/action.mjs --banner:js=\"import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);\""
+    "build": "esbuild src/action.mjs --bundle --platform=node --format=esm --target=node22 --outfile=dist/action.mjs --banner:js=\"import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);\"",
+    "check:schemas": "node scripts/check-schemas.mjs"
   },
   "dependencies": {
     "ajv": "^8.20.0",

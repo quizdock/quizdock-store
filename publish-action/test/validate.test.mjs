@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { strToU8 } from 'fflate';
-import { validateFiles, validateZip } from '../src/validate.mjs';
+import { readFileSync } from 'node:fs';
+import { questionCount, SUPPORTED_VERSION, validateFiles, validateZip } from '../src/validate.mjs';
 import { bundle, files, manifest, question } from './helpers.mjs';
 
 const MB = 1024 * 1024;
@@ -34,7 +35,7 @@ test('no quiz.json, a missing media, a manifest outside the format, a newer Quiz
   assert.match(errorOf(validateFiles({ 'media/a.webp': new Uint8Array(1) })), /no quiz\.json/);
   assert.match(errorOf(validateFiles(files(manifest(), {}))), /lacks media.*media\/paris\.webp/);
   assert.match(errorOf(validateFiles(files(manifest({ slug: 'Not A Slug' })))), /QuizDock's format/);
-  assert.match(errorOf(validateFiles(files(manifest({}, { version: 4 })))), /newer QuizDock.*nothing to fix/);
+  assert.match(errorOf(validateFiles(files(manifest({}, { version: SUPPORTED_VERSION + 1 })))), /newer QuizDock.*nothing to fix/);
 });
 
 test('media left over from an earlier version are left out, with a note', () => {
@@ -64,4 +65,16 @@ test('a zip is checked the same way, within the archive limits', () => {
   // Zeros deflate to almost nothing: small file, large once unpacked.
   const bomb = bundle(manifest(), { 'media/paris.webp': new Uint8Array(3 * MB) });
   assert.match(errorOf(validateZip(bomb, { maxBytes: MB })), /too large once unpacked/);
+});
+
+test('a quiz written as its steps, as QuizDock exports it now, is accepted', () => {
+  // QuizDock's sample, as its Export for publication writes it: with a short name and tags.
+  const sample = JSON.parse(readFileSync(new URL('fixtures/discover-china.quiz.json', import.meta.url), 'utf8'));
+  const json = { ...sample, quiz: { ...sample.quiz, slug: 'discover-china', tags: ['geography'] } };
+  assert.equal(json.version, SUPPORTED_VERSION);
+  const used = Object.keys(sample.media);
+  const result = validateFiles(files(json, Object.fromEntries(used.map((p) => [p, new Uint8Array(10)]))));
+  assert.equal(result.ok, true, errorOf(result));
+  assert.equal(questionCount(json), json.steps.filter((s) => s.type !== 'slide').length);
+  assert.ok(questionCount(json) > 0);
 });

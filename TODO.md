@@ -4,12 +4,7 @@ For `quizdock/quizdock-store` and the author template `quizdock/quizdock-store-c
 
 ## Waiting on QuizDock
 
-- [ ] A QuizDock release carrying the licence and tags settings and *Export for publication*: until then an author cannot produce a quiz the store accepts.
-- [ ] Once that release publishes `schema/quiz-bundle.v3.json`, pin the schema at its tag instead of the copy in `publish-action/schema/`, with a check that the two stay identical.
-- [ ] The store page in QuizDock, which reads `registry.json`. Without it, a published quiz appears nowhere.
-
-- [ ] A QuizDock release that lets a theme carry a licence (the theme editor has none yet): until then a theme needs `license` set by hand in its `theme.json` to be published.
-- [ ] Once a QuizDock release publishes `schema/theme-bundle.v1.json`, pin it at its tag as for the quiz schema.
+- [ ] A QuizDock release whose community page reads quizzes of every version (its page, since v0.13.0, reads up to version 6). Until then the released instances cannot show the quizzes QuizDock exports now.
 
 ## Checks with a brand-new GitHub account
 

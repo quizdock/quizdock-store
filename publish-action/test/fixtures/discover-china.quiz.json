@@ -1,0 +1,551 @@
+{
+  "format": "quizdock/quiz",
+  "version": 11,
+  "quiz": {
+    "title": "Discover China",
+    "description": "Sample quiz — geography, history and culture of China.",
+    "language": "en",
+    "license": "CC-BY-4.0",
+    "revision": 7,
+    "feedbackEnabled": true,
+    "cover": null
+  },
+  "steps": [
+    {
+      "type": "slide",
+      "layout": "welcome",
+      "zones": {
+        "title": "{title}",
+        "text": "Quick questions about *Zhōngguó* — from the Great Wall to the Yangtze."
+      },
+      "background": {
+        "image": "media/great-wall.webp",
+        "textTone": "light"
+      },
+      "textOutline": true
+    },
+    {
+      "type": "single_choice",
+      "prompt": "What is the capital of China?",
+      "mediaPosition": "behind",
+      "config": {
+        "timeLimitS": 20,
+        "pointsMode": "standard",
+        "scoring": "standard"
+      },
+      "elements": [
+        {
+          "kind": "image",
+          "visual": "media/temple-of-heaven.webp"
+        },
+        {
+          "kind": "explanation",
+          "data": {
+            "text": "Beijing, in the north, is home to the Forbidden City and the Temple of Heaven."
+          }
+        }
+      ],
+      "options": [
+        {
+          "text": "Shanghai",
+          "color": "green",
+          "shape": "square",
+          "isCorrect": false
+        },
+        {
+          "text": "Beijing",
+          "color": "red",
+          "shape": "triangle",
+          "isCorrect": true
+        },
+        {
+          "text": "Xi’an",
+          "color": "blue",
+          "shape": "diamond",
+          "isCorrect": false
+        },
+        {
+          "text": "Nanjing",
+          "color": "yellow",
+          "shape": "circle",
+          "isCorrect": false
+        }
+      ]
+    },
+    {
+      "type": "true_false",
+      "prompt": "The Yangtze is the longest river in Asia.",
+      "mediaPosition": "right",
+      "config": {
+        "timeLimitS": 10,
+        "pointsMode": "standard",
+        "scoring": "standard"
+      },
+      "elements": [
+        {
+          "kind": "image",
+          "visual": "media/yangtze.webp"
+        },
+        {
+          "kind": "explanation",
+          "data": {
+            "text": "It flows about 6,300 km and reaches the sea at Shanghai."
+          }
+        }
+      ],
+      "options": [
+        {
+          "text": "True",
+          "color": "green",
+          "shape": "square",
+          "isCorrect": true
+        },
+        {
+          "text": "False",
+          "color": "red",
+          "shape": "triangle",
+          "isCorrect": false
+        }
+      ]
+    },
+    {
+      "type": "numeric",
+      "prompt": "How many animals make up the Chinese zodiac?",
+      "config": {
+        "timeLimitS": 15,
+        "pointsMode": "standard",
+        "scoring": "standard",
+        "numericValue": 12,
+        "numericTolerance": 0
+      },
+      "elements": [
+        {
+          "kind": "explanation",
+          "data": {
+            "text": "The cycle runs from the Rat to the Pig, one animal for each year."
+          }
+        }
+      ]
+    },
+    {
+      "type": "image_choice",
+      "prompt": "Which of these is the Terracotta Army?",
+      "config": {
+        "timeLimitS": 20,
+        "pointsMode": "standard",
+        "scoring": "standard"
+      },
+      "elements": [
+        {
+          "kind": "explanation",
+          "data": {
+            "text": "The clay soldiers were buried near Xi’an more than 2,200 years ago."
+          }
+        }
+      ],
+      "options": [
+        {
+          "media": "media/moai.webp",
+          "alt": "A huge stone head with a long face, on a grassy hillside",
+          "color": "green",
+          "shape": "square",
+          "isCorrect": false
+        },
+        {
+          "media": "media/stonehenge.webp",
+          "alt": "A ring of standing stones on a green plain",
+          "color": "red",
+          "shape": "triangle",
+          "isCorrect": false
+        },
+        {
+          "media": "media/terracotta-army.webp",
+          "alt": "Rows of life-size clay soldiers standing in long trenches",
+          "color": "blue",
+          "shape": "diamond",
+          "isCorrect": true
+        },
+        {
+          "media": "media/sphinx.webp",
+          "alt": "A stone lion with a human head, with a pyramid behind it",
+          "color": "yellow",
+          "shape": "circle",
+          "isCorrect": false
+        }
+      ]
+    },
+    {
+      "type": "multiple_choice",
+      "prompt": "Which of these were invented in ancient China?",
+      "config": {
+        "timeLimitS": 20,
+        "pointsMode": "standard",
+        "scoring": "standard"
+      },
+      "elements": [
+        {
+          "kind": "explanation",
+          "data": {
+            "text": "The telescope was first made in the Netherlands, around 1608."
+          }
+        }
+      ],
+      "options": [
+        {
+          "text": "Paper",
+          "color": "green",
+          "shape": "square",
+          "isCorrect": true
+        },
+        {
+          "text": "Telescope",
+          "color": "red",
+          "shape": "triangle",
+          "isCorrect": false
+        },
+        {
+          "text": "Gunpowder",
+          "color": "blue",
+          "shape": "diamond",
+          "isCorrect": true
+        },
+        {
+          "text": "Compass",
+          "color": "yellow",
+          "shape": "circle",
+          "isCorrect": true
+        }
+      ]
+    },
+    {
+      "type": "text_input",
+      "prompt": "Name this bamboo-eating bear, found in the wild only in China.",
+      "mediaPosition": "left",
+      "config": {
+        "timeLimitS": 20,
+        "pointsMode": "standard",
+        "scoring": "lenient"
+      },
+      "elements": [
+        {
+          "kind": "image",
+          "visual": "media/panda.webp"
+        },
+        {
+          "kind": "explanation",
+          "data": {
+            "text": "Wild giant pandas live in the mountain forests of central China."
+          }
+        }
+      ],
+      "acceptedAnswers": [
+        "Giant panda",
+        "Panda"
+      ]
+    },
+    {
+      "type": "slide",
+      "layout": "textMedia",
+      "zones": {
+        "columns": [
+          {
+            "title": "The Forbidden City",
+            "text": "Beijing’s *Forbidden City* was the palace of China’s emperors for nearly 500 years."
+          }
+        ]
+      },
+      "background": {
+        "gradient": {
+          "angle": 135,
+          "colors": [
+            "#991b1b",
+            "#450a0a"
+          ]
+        },
+        "textTone": "light"
+      },
+      "textOutline": true,
+      "mediaPosition": "bottom",
+      "elements": [
+        {
+          "kind": "image",
+          "visual": "media/forbidden-city.webp"
+        }
+      ]
+    },
+    {
+      "type": "single_choice",
+      "prompt": "Whose teachings are collected in the Analects?",
+      "config": {
+        "timeLimitS": 20,
+        "pointsMode": "standard",
+        "scoring": "standard"
+      },
+      "elements": [
+        {
+          "kind": "fifty",
+          "offsetS": 13,
+          "data": {
+            "penaltyPct": 50
+          }
+        },
+        {
+          "kind": "explanation",
+          "data": {
+            "text": "The Analects gather the sayings of Confucius, who lived around 551–479 BC."
+          }
+        }
+      ],
+      "options": [
+        {
+          "text": "Laozi",
+          "color": "green",
+          "shape": "square",
+          "isCorrect": false,
+          "struck": true
+        },
+        {
+          "text": "Mencius",
+          "color": "red",
+          "shape": "triangle",
+          "isCorrect": false
+        },
+        {
+          "text": "Confucius",
+          "color": "blue",
+          "shape": "diamond",
+          "isCorrect": true
+        },
+        {
+          "text": "Sun Tzu",
+          "color": "yellow",
+          "shape": "circle",
+          "isCorrect": false,
+          "struck": true
+        }
+      ]
+    },
+    {
+      "type": "ordering",
+      "prompt": "Order these Chinese dynasties, oldest first.",
+      "config": {
+        "timeLimitS": 30,
+        "pointsMode": "standard",
+        "scoring": "partial"
+      },
+      "options": [
+        {
+          "text": "Ming",
+          "color": "green",
+          "shape": "square",
+          "isCorrect": false,
+          "correctOrderIndex": 3
+        },
+        {
+          "text": "Qin",
+          "color": "red",
+          "shape": "triangle",
+          "isCorrect": false,
+          "correctOrderIndex": 0
+        },
+        {
+          "text": "Tang",
+          "color": "blue",
+          "shape": "diamond",
+          "isCorrect": false,
+          "correctOrderIndex": 2
+        },
+        {
+          "text": "Han",
+          "color": "yellow",
+          "shape": "circle",
+          "isCorrect": false,
+          "correctOrderIndex": 1
+        }
+      ]
+    },
+    {
+      "type": "single_choice",
+      "prompt": "Who was the first emperor of a unified China?",
+      "config": {
+        "timeLimitS": 20,
+        "pointsMode": "double",
+        "scoring": "standard"
+      },
+      "elements": [
+        {
+          "kind": "hint",
+          "offsetS": 10,
+          "data": {
+            "text": "His terracotta army guards his tomb near Xi’an.",
+            "penaltyPct": 25
+          }
+        },
+        {
+          "kind": "explanation",
+          "data": {
+            "text": "Qin Shi Huang unified China in 221 BC and founded the Qin dynasty."
+          }
+        }
+      ],
+      "options": [
+        {
+          "text": "Qin Shi Huang",
+          "color": "green",
+          "shape": "square",
+          "isCorrect": true
+        },
+        {
+          "text": "Kublai Khan",
+          "color": "red",
+          "shape": "triangle",
+          "isCorrect": false
+        },
+        {
+          "text": "Emperor Wu of Han",
+          "color": "blue",
+          "shape": "diamond",
+          "isCorrect": false
+        },
+        {
+          "text": "Emperor Taizong",
+          "color": "yellow",
+          "shape": "circle",
+          "isCorrect": false
+        }
+      ]
+    },
+    {
+      "type": "true_false",
+      "prompt": "The Great Wall of China can be seen with the naked eye from the Moon.",
+      "config": {
+        "timeLimitS": 10,
+        "pointsMode": "standard",
+        "scoring": "standard"
+      },
+      "elements": [
+        {
+          "kind": "explanation",
+          "data": {
+            "text": "The wall is far too narrow — it is hard to spot even from low orbit."
+          }
+        }
+      ],
+      "options": [
+        {
+          "text": "True",
+          "color": "green",
+          "shape": "square",
+          "isCorrect": false
+        },
+        {
+          "text": "False",
+          "color": "red",
+          "shape": "triangle",
+          "isCorrect": true
+        }
+      ]
+    },
+    {
+      "type": "poll",
+      "prompt": "Which Chinese experience would you pick?",
+      "config": {
+        "timeLimitS": 15,
+        "pointsMode": "standard",
+        "scoring": "standard"
+      },
+      "options": [
+        {
+          "text": "Walking the Great Wall",
+          "color": "green",
+          "shape": "square",
+          "isCorrect": false
+        },
+        {
+          "text": "Cruising the Yangtze",
+          "color": "red",
+          "shape": "triangle",
+          "isCorrect": false
+        },
+        {
+          "text": "Pandas in Chengdu",
+          "color": "blue",
+          "shape": "diamond",
+          "isCorrect": false
+        },
+        {
+          "text": "Dim sum in a tea house",
+          "color": "yellow",
+          "shape": "circle",
+          "isCorrect": false
+        }
+      ]
+    },
+    {
+      "type": "slide",
+      "layout": "quote",
+      "zones": {
+        "text": "A journey of a thousand miles begins with a single step.",
+        "source": "Laozi, *Tao Te Ching*"
+      },
+      "background": {
+        "gradient": {
+          "angle": 135,
+          "colors": [
+            "#991b1b",
+            "#450a0a"
+          ]
+        },
+        "textTone": "light"
+      },
+      "textOutline": true
+    }
+  ],
+  "media": {
+    "media/great-wall.webp": {
+      "name": "great-wall.webp",
+      "alt": "The Great Wall winding over green hills at Jinshanling",
+      "credit": "Mx. Granger · CC0 · Wikimedia Commons"
+    },
+    "media/temple-of-heaven.webp": {
+      "name": "temple-of-heaven.webp",
+      "alt": "The round, triple-roofed Hall of Prayer at Beijing’s Temple of Heaven",
+      "credit": "Balon Greyjoy · CC0 · Wikimedia Commons"
+    },
+    "media/yangtze.webp": {
+      "name": "yangtze.webp",
+      "alt": "The Yangtze River between steep green cliffs",
+      "credit": "Dong Zhang perfumekiller · CC0 · Wikimedia Commons"
+    },
+    "media/moai.webp": {
+      "name": "moai.webp",
+      "alt": "A huge stone head with a long face, on a grassy hillside",
+      "credit": "Yvan Neault · CC BY 3.0 · Wikimedia Commons"
+    },
+    "media/stonehenge.webp": {
+      "name": "stonehenge.webp",
+      "alt": "A ring of standing stones on a green plain",
+      "credit": "Hotolmo22 · CC0 · Wikimedia Commons"
+    },
+    "media/terracotta-army.webp": {
+      "name": "terracotta-army.webp",
+      "alt": "Rows of life-size clay soldiers standing in long trenches",
+      "credit": "xiquinhosilva · CC BY 2.0 · Wikimedia Commons"
+    },
+    "media/sphinx.webp": {
+      "name": "sphinx.webp",
+      "alt": "A stone lion with a human head, with a pyramid behind it",
+      "credit": "Hesham Ebaid · CC0 · Wikimedia Commons"
+    },
+    "media/panda.webp": {
+      "name": "panda.webp",
+      "alt": "A black-and-white bear among bamboo leaves",
+      "credit": "randychiu · CC BY 2.0 · Wikimedia Commons"
+    },
+    "media/forbidden-city.webp": {
+      "name": "forbidden-city.webp",
+      "alt": "Red halls with golden roofs and white marble terraces in the Forbidden City",
+      "credit": "Ray Devlin · CC BY 2.0 · Wikimedia Commons"
+    }
+  }
+}
