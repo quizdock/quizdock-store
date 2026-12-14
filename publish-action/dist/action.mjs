@@ -8952,6 +8952,7 @@ function validateThemeFiles(files) {
 
 // src/build.mjs
 var TEMPLATE_NAME = "quizdock-store-collection";
+var MAX_QUIZZES = 500;
 var ZIP_DATE = new Date(1980, 0, 1, 0, 0, 0);
 function buildIndex(options) {
   const { dir, outDir, baseUrl, maxBytes, host, vendor } = options;
@@ -9016,8 +9017,15 @@ function buildIndex(options) {
     }
     published.push(group[0]);
   }
+  const maxQuizzes = options.maxQuizzes ?? MAX_QUIZZES;
+  published.sort((a, b) => a.manifest.quiz.slug.localeCompare(b.manifest.quiz.slug));
+  for (const beyond of published.splice(maxQuizzes)) {
+    beyond.entry.errors.push(
+      `This collection already publishes ${maxQuizzes} quizzes, the most the store lists from one collection. Delete a quiz you no longer want listed, or publish this one from a second collection.`
+    );
+  }
   mkdirSync(outDir, { recursive: true });
-  const quizzes = published.sort((a, b) => a.manifest.quiz.slug.localeCompare(b.manifest.quiz.slug)).map(({ zip, manifest }) => {
+  const quizzes = published.map(({ zip, manifest }) => {
     const { quiz } = manifest;
     const asset = `${quiz.slug}.quizdock.zip`;
     writeFileSync(join(outDir, asset), zip);

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { unzipSync } from 'fflate';
-import { buildIndex, reportMarkdown } from '../src/build.mjs';
+import { buildIndex, MAX_QUIZZES, reportMarkdown } from '../src/build.mjs';
 import { validateZip } from '../src/validate.mjs';
 import { bundle, files, manifest, themeFiles, themeManifest, writeFolder } from './helpers.mjs';
 
@@ -94,6 +94,23 @@ test('two folders with one slug: neither is published, the author decides', () =
   });
   assert.equal(index.quizzes.length, 0);
   for (const r of report) assert.match(r.errors[0], /Several folders carry the short name "world-capitals"/);
+});
+
+test('past what a store lists per collection, the quizzes beyond are refused and the others stay listed', () => {
+  const { index, report, outDir } = run(
+    (dir) => {
+      for (const slug of ['a', 'b', 'c']) writeFolder(dir, slug, files(manifest({ slug })));
+    },
+    { maxQuizzes: 2 },
+  );
+  assert.deepEqual(index.quizzes.map((q) => q.slug), ['a', 'b']);
+  assert.deepEqual(readdirSync(outDir).sort(), ['a.quizdock.zip', 'b.quizdock.zip', 'index.json']);
+  assert.match(report.find((r) => r.file === 'c').errors[0], /already publishes 2 quizzes/);
+  assert.deepEqual(report.find((r) => r.file === 'a').errors, []);
+});
+
+test('a collection holds 500 quizzes by default, what QuizDock reads from one source', () => {
+  assert.equal(MAX_QUIZZES, 500);
 });
 
 test('a folder over the limit is refused without reading it all', () => {

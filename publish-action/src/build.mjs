@@ -11,6 +11,8 @@ import {
 } from './validate.mjs';
 
 export const TEMPLATE_NAME = 'quizdock-store-collection';
+/** The most quizzes QuizDock reads from one source: an index with more is refused whole. */
+export const MAX_QUIZZES = 500;
 
 /**
  * A fixed date for every entry, built from local fields: fflate writes the
@@ -32,7 +34,7 @@ const ZIP_DATE = new Date(1980, 0, 1, 0, 0, 0);
  * @param {{
  *   dir: string, themesDir?: string, outDir: string, baseUrl: string, maxBytes: number,
  *   host: string, vendor: string, repository?: string,
- *   homepage?: string, issues?: string, now?: Date,
+ *   homepage?: string, issues?: string, now?: Date, maxQuizzes?: number,
  * }} options
  */
 export function buildIndex(options) {
@@ -104,9 +106,18 @@ export function buildIndex(options) {
     published.push(group[0]);
   }
 
+  // QuizDock refuses a whole index past its limit, so the collection would vanish
+  // from every instance: the quizzes beyond it, in short-name order, are refused instead.
+  const maxQuizzes = options.maxQuizzes ?? MAX_QUIZZES;
+  published.sort((a, b) => a.manifest.quiz.slug.localeCompare(b.manifest.quiz.slug));
+  for (const beyond of published.splice(maxQuizzes)) {
+    beyond.entry.errors.push(
+      `This collection already publishes ${maxQuizzes} quizzes, the most the store lists from one collection. Delete a quiz you no longer want listed, or publish this one from a second collection.`,
+    );
+  }
+
   mkdirSync(outDir, { recursive: true });
   const quizzes = published
-    .sort((a, b) => a.manifest.quiz.slug.localeCompare(b.manifest.quiz.slug))
     .map(({ zip, manifest }) => {
       const { quiz } = manifest;
       const asset = `${quiz.slug}.quizdock.zip`;
