@@ -45,7 +45,7 @@ The template's name is every author repository's name, so it names what an autho
 1. **Publish**: export for publication → the unzipped folder uploaded into the collection → the action validates it, builds the zips and `index.json` in the release `quizzes`.
 2. **Admit**: the registration form → the maintainer's review → a pull request on `registry.json`.
 3. **Take a copy**: the instance reads the registry, then the indexes, downloads the zip from the allowed hosts, checks its sha256 → QuizDock's ordinary importer → an independent draft.
-4. **Browse without an instance**: the site's `/store` page and `store.json`, built from the registry daily and when it changes. A visitor's browser calls no registry; instances read the registry, never `store.json`.
+4. **Browse without an instance**: the site's `/store` page and `store.json`, built from the registry daily, and by hand after a source is admitted. A visitor's browser calls no registry; instances read the registry, never `store.json`.
 
 ### Format
 
@@ -186,7 +186,7 @@ The CLI is a standalone Node script. It runs just as well in GitLab CI, Forgejo 
 }
 ```
 
-Every entry says its `kind` (`quiz`, `theme`); `themes` is empty in a source without themes. A reader of the first index version, which knows only `quizzes`, reads it unchanged. A theme's identity sits under `themes/`, so a quiz and a theme may share a slug.
+Every entry says its `kind` (`quiz`, `theme`); `themes` is empty in a source without themes. A quiz's `updatedAt` is its bundle's, and `null` for a bundle without one (the field is optional there): a reader must take both. A reader of the first index version, which knows only `quizzes`, reads it unchanged. A theme's identity sits under `themes/`, so a quiz and a theme may share a slug.
 
 URLs are absolute: QuizDock never builds a URL from a platform's naming scheme.
 
