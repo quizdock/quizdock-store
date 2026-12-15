@@ -8,10 +8,10 @@ For `quizdock/quizdock-store` and the author template `quizdock/quizdock-store-c
 
 ## Checks with a brand-new GitHub account
 
-- [ ] Dragging a folder with its `media/` sub-folder onto *Upload files* keeps its structure, in the common browsers.
-- [ ] Two-factor authentication: required at once, or after a grace period?
-- [ ] After sign-up, GitHub brings the user back to the page they came from.
-- [ ] *Use this template*: is the name field empty or prefilled?
+- [x] Dragging a folder with its `media/` sub-folder onto *Upload files* keeps its structure, in the common browsers. Checked 2026-12-15.
+- [x] Two-factor authentication: not asked of a new account publishing its first collection (2026-12-15).
+- [ ] After sign-up, GitHub brings the user back to the page they came from. Not checked yet; the guide does not rely on it.
+- [x] *Use this template*: the name field is empty, as the guide assumes (2026-12-15).
 
 Each answer updates `CONTRIBUTING.md`, the template's `README.md` and the checklist at the end of `SPECIFICATION.md`.
 
