@@ -2,6 +2,8 @@
 
 For now, you need a GitHub account and [QuizDock](https://github.com/quizdock/quizdock): collections are published from GitHub, and other forges may follow.
 
+Stuck, or new to all this? Ask in [Help with the store](https://github.com/orgs/quizdock/discussions/321): no question is too basic.
+
 **Before you start (once)**
 
 1. Create a GitHub account.
