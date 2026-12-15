@@ -2,7 +2,7 @@
 
 A community catalogue of quiz templates for [QuizDock](https://github.com/quizdock/quizdock).
 
-**Status: in preparation.** The registry is empty and submissions are not open yet. The publication tool (CLI and action), the author template and QuizDock's community page exist; what remains before opening is in [TODO.md](TODO.md).
+**Status: open.** A collection is registered with the form in this repository's issues, once its first publication is green. What remains is in [TODO.md](TODO.md).
 
 ## Principles
 

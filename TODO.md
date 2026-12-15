@@ -4,7 +4,7 @@ For `quizdock/quizdock-store` and the author template `quizdock/quizdock-store-c
 
 ## Waiting on QuizDock
 
-- [ ] A QuizDock release whose community page reads quizzes of every version (its page, since v0.13.0, reads up to version 6). Until then the released instances cannot show the quizzes QuizDock exports now.
+- [x] A QuizDock release whose community page reads quizzes of every version (its page, since v0.13.0, reads up to version 6). Until then the released instances cannot show the quizzes QuizDock exports now.
 
 ## Checks with a brand-new GitHub account
 
@@ -17,15 +17,15 @@ Each answer updates `CONTRIBUTING.md`, the template's `README.md` and the checkl
 
 ## Samples and site
 
-- [ ] `quizdock-store-samples`, created from the template, publishes QuizDock's sample quizzes (generated at each QuizDock release).
-- [ ] An end-to-end trial: a trial registry on a branch, read by a QuizDock dev instance; `main`'s registry stays empty.
-- [ ] The site's `/store` page and `store.json`, built from the registry.
+- [x] `quizdock-store-samples`, created from the template, publishes QuizDock's sample quizzes (generated at each QuizDock release).
+- [x] An end-to-end trial: a trial registry on a branch, read by a QuizDock dev instance; `main`'s registry stays empty.
+- [x] The site's `/store` page and `store.json`, built from the registry.
 
 ## Opening
 
-- [ ] quizdock-store: remove "Submissions are not open yet" from `README.md` and `CONTRIBUTING.md`.
-- [ ] Both repositories: drop "(in preparation)" from their GitHub description.
-- [ ] Seed `registry.json` with `quizdock-store-samples`, so the catalogue is not empty on day one.
+- [x] quizdock-store: remove "Submissions are not open yet" from `README.md` and `CONTRIBUTING.md`.
+- [x] Both repositories: drop "(in preparation)" from their GitHub description.
+- [x] Seed `registry.json` with `quizdock-store-samples`, so the catalogue is not empty on day one.
 
 ## After opening
 

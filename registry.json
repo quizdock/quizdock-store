@@ -1,5 +1,12 @@
 {
   "format": "quizdock/registry",
   "version": 1,
-  "sources": []
+  "sources": [
+    {
+      "host": "github.com",
+      "vendor": "quizdock",
+      "index": "https://github.com/quizdock/quizdock-store-samples/releases/download/quizzes/index.json",
+      "addedAt": "2026-12-15"
+    }
+  ]
 }

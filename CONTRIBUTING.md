@@ -1,7 +1,5 @@
 # Publish your quizzes and themes to the QuizDock community store
 
-> Submissions are not open yet. This guide describes how it will work.
-
 For now, you need a GitHub account and [QuizDock](https://github.com/quizdock/quizdock): collections are published from GitHub, and other forges may follow.
 
 **Before you start (once)**
