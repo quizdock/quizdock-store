@@ -29,5 +29,5 @@ jobs:
             echo "::error::dist/action.mjs is out of date. Run 'npm run build' in publish-action and commit it."
             exit 1
           fi
-      - name: registry.json is valid JSON
-        run: node -e "JSON.parse(require('fs').readFileSync('../registry.json','utf8'))"
+      - name: registry, bans and takedowns agree
+        run: node ../scripts/check-moderation.mjs

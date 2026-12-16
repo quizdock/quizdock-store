@@ -8,5 +8,7 @@
       "index": "https://github.com/quizdock/quizdock-store-samples/releases/download/quizzes/index.json",
       "addedAt": "2026-12-15"
     }
-  ]
+  ],
+  "reports": "https://github.com/quizdock/quizdock-store/issues",
+  "takedowns": "https://raw.githubusercontent.com/quizdock/quizdock-store/main/takedowns.json"
 }

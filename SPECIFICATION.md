@@ -208,18 +208,50 @@ URLs are absolute: QuizDock never builds a URL from a platform's naming scheme.
       "index": "https://github.com/alice/quizdock-store-collection/releases/download/quizzes/index.json",
       "addedAt": "2026-10-01"
     }
-  ]
+  ],
+  "reports": "https://github.com/quizdock/quizdock-store/issues",
+  "takedowns": "https://raw.githubusercontent.com/quizdock/quizdock-store/main/takedowns.json"
 }
 ```
+
+`reports` and `takedowns` are optional: a reader that knows neither reads the registry unchanged.
 
 - **Registration, after the first successful publication.** The author fills the issue form (`.github/ISSUE_TEMPLATE/register.yml`, label `registration`) with their repository address and ticks the attestations: rights on the content and its media, credits given, licence among the three allowed, no guarantee on answers, removal only stops future downloads. The maintainer then reviews real quizzes, not an empty repository.
 - **Reviewing a registration**, in the issue:
   1. The repository is public, and the last run of its *Publish quizzes* workflow is green.
   2. Its `index.json` (release `quizzes`) lists the quizzes; read them for acceptability only: nothing illegal or offensive, no obviously protected media. Answer accuracy is not reviewed.
   3. Accepted: add the source to `registry.json` in a pull request that closes the issue. Refused: say why in the issue and close it.
-- **Removal:** the maintainer deletes the entry. Future downloads stop; copies already imported by instances are unaffected.
-- **Reports:** QuizDock's "Report" link opens the source's issue tracker, as given in `index.json`. For a takedown or a problematic source, reporters use the `quizdock-store` issue tracker.
-- **Known trade-off:** once a source is admitted, new quizzes in it are not reviewed. Reports and removal are the safeguard, as in Obsidian's model.
+- **Known trade-off:** once a source is admitted, new quizzes in it are not reviewed, and an author can change a published quiz. Reports, takedowns and bans are the safeguard, as in Obsidian's model. A copy already imported by an instance is the instance's own: none of them changes it.
+
+## Moderation (`quizdock-store`)
+
+Each kind of decision has its own file, beside `registry.json`, so the registry every instance reads stays short.
+
+- **Reports:** QuizDock's "Report a problem" link opens an issue on the registry's `reports` tracker, never the source's, with the quiz's id, source, registry and sha256 filled in: an author does not control where their own quizzes are reported. A registry without `reports` has no report link. Reports are issues, never a file: the forge carries their volume and their discussion, and nothing about a reporter is written in a file instances download.
+- **Takedown** (`takedowns.json`, read by instances through the registry's `takedowns`): one quiz out, its author still a source. The common case: a doubtful picture from an author in good faith.
+
+  ```json
+  {
+    "format": "quizdock/takedowns",
+    "version": 1,
+    "quizzes": [
+      { "id": "github.com/alice/world-capitals", "sha256": "…", "at": "2026-12-16", "reason": "Unlicensed photograph" }
+    ]
+  }
+  ```
+
+  With a `sha256`, only that version is out, and the author's fixed version comes back by itself; without one, every version is. An instance that cannot read the file keeps the store open and logs it.
+- **Ban** (`banned.json`, never read by instances): an account out for good, with its date and reason, kept as a public record. A ban is one pull request that adds the account to `banned.json` and removes its source from `registry.json`; the CI refuses a registry that lists a banned account, so a banned account cannot be admitted again.
+
+  ```json
+  {
+    "format": "quizdock/banned",
+    "version": 1,
+    "accounts": [{ "host": "github.com", "vendor": "mallory", "at": "2026-12-16", "reason": "Offensive content" }]
+  }
+  ```
+
+- **Removal without a ban** (an author leaving, a repository gone): the maintainer deletes the source from `registry.json`.
 
 ## On the QuizDock side: an inbound flow under a whitelist
 

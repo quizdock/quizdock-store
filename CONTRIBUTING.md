@@ -39,7 +39,7 @@ Fill in the [registration form](https://github.com/quizdock/quizdock-store/issue
 > Reliable sources: [Wikimedia Commons](https://commons.wikimedia.org),
 > [Openverse](https://openverse.org), [Freesound](https://freesound.org)
 > (check each sound's licence), [NASA Image Library](https://images.nasa.gov).
-> A quiz reported for infringing media is removed.
+> A quiz reported for infringing media is removed. An account that publishes illegal or offensive content is banned from the store.
 
 **Media:** export from QuizDock, which makes them light. If your browser can't convert a file, prepare it with the tool of your choice before adding it to QuizDock.
 
