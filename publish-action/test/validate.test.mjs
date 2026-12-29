@@ -38,6 +38,25 @@ test('no quiz.json, a missing media, a manifest outside the format, a newer Quiz
   assert.match(errorOf(validateFiles(files(manifest({}, { version: SUPPORTED_VERSION + 1 })))), /newer QuizDock.*nothing to fix/);
 });
 
+test('a matching question (version 12), as items or as steps', () => {
+  const options = [
+    { text: 'Titan', color: 'green', shape: 'square', fields: { match: 'Saturn' } },
+    { text: 'Phobos', color: 'red', shape: 'triangle', fields: { match: 'Mars' } },
+  ];
+  const matching = { type: 'matching', prompt: 'Match each moon with its planet.', options };
+  const asItems = manifest({}, { version: 12, items: [question, { kind: 'question', ...matching }] });
+  const asSteps = {
+    ...manifest({}, { version: 12 }),
+    items: undefined,
+    steps: [{ ...matching, elements: [{ kind: 'image', visual: 'media/paris.webp' }] }],
+  };
+  for (const json of [asItems, asSteps]) {
+    const result = validateFiles(files(json));
+    assert.equal(result.ok, true, errorOf(result));
+  }
+  assert.equal(questionCount(asSteps), 1);
+});
+
 test('media left over from an earlier version are left out, with a note', () => {
   const result = validateFiles(files(manifest(), {
     'media/paris.webp': new Uint8Array(10),
@@ -71,7 +90,7 @@ test('a quiz written as its steps, as QuizDock exports it now, is accepted', () 
   // QuizDock's sample, as its Export for publication writes it: with a short name and tags.
   const sample = JSON.parse(readFileSync(new URL('fixtures/discover-china.quiz.json', import.meta.url), 'utf8'));
   const json = { ...sample, quiz: { ...sample.quiz, slug: 'discover-china', tags: ['geography'] } };
-  assert.equal(json.version, SUPPORTED_VERSION);
+  assert.equal(json.version, 11);
   const used = Object.keys(sample.media);
   const result = validateFiles(files(json, Object.fromEntries(used.map((p) => [p, new Uint8Array(10)]))));
   assert.equal(result.ok, true, errorOf(result));

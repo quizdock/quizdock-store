@@ -191,7 +191,7 @@ function referencedMedia(manifest) {
 
 /** Questions in a manifest (slides do not count). */
 export function questionCount(manifest) {
-  // Written as its steps (version 11) or as its items (earlier versions).
+  // Written as its steps (versions 11 and 12) or as its items.
   if (Array.isArray(manifest.steps)) return manifest.steps.filter((step) => step.type !== 'slide').length;
   return (manifest.items ?? []).filter((item) => item.kind === 'question').length;
 }
