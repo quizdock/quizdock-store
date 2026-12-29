@@ -35,7 +35,7 @@ function run(setup, options = {}) {
 test('builds one zip per quiz folder, named after its slug, with an index', () => {
   const { index, outDir } = run((dir) => {
     writeFolder(dir, 'world-capitals.quizdock (1)');
-    writeFolder(dir, 'music', files(manifest({ slug: '80s-music', title: '80s music', tags: undefined, domain: 'music', audience: 'adults', difficulty: 'legendary' })));
+    writeFolder(dir, 'music', files(manifest({ slug: '80s-music', title: '80s music', tags: undefined, domain: 'music', audience: 'adults', difficulty: 'legendary', revision: 7 })));
   });
   assert.deepEqual(readdirSync(outDir).sort(), ['80s-music.quizdock.zip', 'index.json', 'world-capitals.quizdock.zip']);
   const entry = index.quizzes.find((q) => q.slug === 'world-capitals');
@@ -48,9 +48,11 @@ test('builds one zip per quiz folder, named after its slug, with an index', () =
     audience: 'adults',
     difficulty: null,
   });
+  assert.equal(index.quizzes.find((q) => q.slug === '80s-music').revision, 7);
   assert.equal(entry.id, 'github.com/alice/world-capitals');
   assert.equal(entry.url, 'https://github.com/alice/quizdock-store-collection/releases/download/quizzes/world-capitals.quizdock.zip');
   assert.equal(entry.questionCount, 1);
+  assert.equal(entry.revision, null);
   assert.deepEqual(JSON.parse(readFileSync(join(outDir, 'index.json'), 'utf8')), index);
   // The zip it builds is a bundle QuizDock (and the store) reads.
   const zip = new Uint8Array(readFileSync(join(outDir, 'world-capitals.quizdock.zip')));

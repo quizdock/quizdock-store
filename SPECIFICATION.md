@@ -160,6 +160,7 @@ The CLI is a standalone Node script. It runs just as well in GitLab CI, Forgejo 
       "sha256": "…",
       "size": 1843200,
       "bundleVersion": 3,
+      "revision": 4,
       "title": "World capitals",
       "description": "…",
       "language": "en",
@@ -195,6 +196,8 @@ The CLI is a standalone Node script. It runs just as well in GitLab CI, Forgejo 
 Every entry says its `kind` (`quiz`, `theme`); `themes` is empty in a source without themes. A quiz's `updatedAt` is its bundle's, and `null` for a bundle without one (the field is optional there): a reader must take both. An entry's `preview` is the address of its picture, or `null`: an author may put a `preview.webp`, or a `preview.png`, (500 kB at most) next to `quiz.json` or `theme.json`, which the action publishes beside the zip, never inside it. A reader shows its own default picture for an entry without one, and crops the picture to its own frame; an index published before the field has none, so a reader must take its absence. A reader of the first index version, which knows only `quizzes`, reads it unchanged. A theme's identity sits under `themes/`, so a quiz and a theme may share a slug.
 
 A quiz's `domain` (its category), `audience` and `difficulty` came after the first indexes, which have none: a reader takes their absence, and `null`. A category it does not know counts as `other`; an audience or a difficulty it does not know says nothing.
+
+A quiz's `revision` is its bundle's publication counter, or `null`; an index published before the field has none. It does not replace `sha256`, which alone says that a file changed: an author may publish a quiz again without moving its counter. It serves to compare a quiz with a copy that does not come from the store, one shipped with QuizDock.
 
 URLs are absolute: QuizDock never builds a URL from a platform's naming scheme.
 

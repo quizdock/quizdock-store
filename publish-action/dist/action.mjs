@@ -9140,6 +9140,8 @@ function buildIndex(options) {
       sha256: createHash("sha256").update(zip).digest("hex"),
       size: zip.length,
       bundleVersion: manifest.version ?? 0,
+      // Its publication counter: what a quiz shipped with QuizDock is compared by.
+      revision: Number.isInteger(quiz.revision) && quiz.revision >= 0 ? quiz.revision : null,
       title: quiz.title.trim(),
       description: quiz.description ?? null,
       language: quiz.language,
