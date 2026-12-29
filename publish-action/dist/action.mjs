@@ -9224,7 +9224,8 @@ function buildIndex(options) {
       preview: preview ? `${baseUrl.replace(/\/$/, "")}/${picture}` : null,
       sha256: createHash("sha256").update(zip).digest("hex"),
       size: zip.length,
-      bundleVersion: manifest.version ?? 0,
+      // A quiz without one, written by hand, reads as the first. Never 0: QuizDock refuses the whole index for it.
+      bundleVersion: Math.max(1, manifest.version ?? 1),
       // Its publication counter: what a quiz shipped with QuizDock is compared by.
       revision: Number.isInteger(quiz.revision) && quiz.revision >= 0 ? quiz.revision : null,
       title: quiz.title.trim(),

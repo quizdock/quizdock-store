@@ -144,6 +144,14 @@ test('another repository name only brings a notice', () => {
   assert.match(notices[0], /"my-quizzes" rather than "quizdock-store-collection"/);
 });
 
+test('a quiz without a format version is listed as the first one: 0 would refuse the whole index', () => {
+  const { index } = run((dir) => {
+    writeFolder(dir, 'by-hand', files(manifest({}, { version: undefined })));
+    writeFolder(dir, 'older', files(manifest({ slug: 'older' }, { version: 0 })));
+  });
+  assert.deepEqual(index.quizzes.map((q) => q.bundleVersion), [1, 1]);
+});
+
 test('publishes the themes folder too, each theme its own zip and index entry', () => {
   const root = mkdtempSync(join(tmpdir(), 'qs-'));
   const themesDir = join(root, 'themes');
