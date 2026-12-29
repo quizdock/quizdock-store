@@ -1,0 +1,19 @@
+# The likes counter of a closed store. From this folder: docker compose up -d
+services:
+  likes:
+    image: node:24-alpine
+    command: node /app/src/server.mjs
+    environment:
+      REGISTRY_URL: ${REGISTRY_URL:?the address of your store's registry.json}
+      # Likes one server may send in a day.
+      DAILY_LIMIT: ${DAILY_LIMIT:-200}
+      # true: a reverse proxy of yours gives the caller's address (X-Forwarded-For).
+      BEHIND_PROXY: ${BEHIND_PROXY:-false}
+    volumes:
+      - ./src:/app/src:ro
+      - likes:/data
+    ports:
+      - '${PORT:-8080}:8080'
+    restart: unless-stopped
+volumes:
+  likes:

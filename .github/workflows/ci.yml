@@ -31,3 +31,14 @@ jobs:
           fi
       - name: registry, bans and takedowns agree
         run: node ../scripts/check-moderation.mjs
+  likes-counter:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: likes-counter
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: npm test

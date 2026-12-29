@@ -1,0 +1,22 @@
+# The public store's counter. A closed store runs src/server.mjs instead (README.md).
+name = "quizdock-store-likes"
+main = "src/worker.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = true
+preview_urls = false
+
+[vars]
+REGISTRY_URL = "https://raw.githubusercontent.com/quizdock/quizdock-store/main/registry.json"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "quizdock-store-likes"
+database_id = "04e01afb-6cac-4114-b561-d2923cef0aef"
+migrations_dir = "migrations"
+
+# No log of the requests: they would hold addresses.
+[observability]
+enabled = false
+
+[triggers]
+crons = ["10 * * * *"]

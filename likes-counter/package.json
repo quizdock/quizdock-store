@@ -1,0 +1,14 @@
+{
+  "name": "@quizdock/quizdock-store-likes",
+  "private": true,
+  "description": "Counts the likes of a store's quizzes: a Cloudflare Worker, or a plain Node server.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "start": "node src/server.mjs"
+  }
+}

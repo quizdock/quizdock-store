@@ -1,0 +1,33 @@
+# The likes' totals, brought beside the registry every day.
+name: Likes
+
+on:
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: likes
+  cancel-in-progress: false
+
+jobs:
+  totals:
+    if: github.repository == 'quizdock/quizdock-store'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: node scripts/likes-totals.mjs https://quizdock-store-likes.fchaussin.workers.dev
+      - name: Commit the totals that changed
+        run: |
+          git add likes.json
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'chore: the likes of the day'
+          git push
