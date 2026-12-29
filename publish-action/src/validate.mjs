@@ -106,9 +106,9 @@ export function validateFiles(files) {
   if (!quiz.language || !LANGUAGE_RE.test(quiz.language)) {
     errors.push(`The quiz needs a language. In QuizDock: quiz settings → Sharing → Language, ${EXPORT_AGAIN}.`);
   }
-  // The topic sorts the store. A quiz made before it had one is still taken on its tags.
+  // The category sorts the store. A quiz made before it had one is still taken on its tags.
   if (!DOMAINS.includes(quiz.domain) && !quiz.tags?.length) {
-    errors.push(`The quiz needs a topic, or at least one tag. In QuizDock: quiz settings → Sharing → Topic or Tags, ${EXPORT_AGAIN}.`);
+    errors.push(`The quiz needs a category, or at least one tag. In QuizDock: quiz settings → Sharing → Category or Tags, ${EXPORT_AGAIN}.`);
   }
   const used = [...referencedMedia(manifest)].sort();
   const missing = used.filter((path) => !files[path]);
@@ -135,7 +135,7 @@ export function validateFiles(files) {
 
   if (quiz.tags?.length > TAGS_ENOUGH) {
     warnings.push(
-      `${quiz.tags.length} tags: ${TAGS_ENOUGH} are enough. The store is sorted by topic, tags only help the search.`,
+      `${quiz.tags.length} tags: ${TAGS_ENOUGH} are enough. The store is sorted by category, tags only help the search.`,
     );
   }
   const unused = Object.keys(files).filter((p) => p.startsWith('media/') && !used.includes(p));

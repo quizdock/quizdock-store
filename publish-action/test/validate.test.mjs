@@ -19,9 +19,9 @@ test('what QuizDock blocks, the store refuses too, saying where to fix it', () =
   const cases = [
     [manifest({ license: 'MIT' }), /Sharing → Licence/],
     [manifest({ license: undefined }), /Sharing → Licence/],
-    [manifest({ tags: [] }), /Sharing → Topic/],
-    // Neither a tag nor a topic of the list.
-    [manifest({ tags: undefined, domain: 'harbours' }), /Sharing → Topic/],
+    [manifest({ tags: [] }), /Sharing → Category/],
+    // Neither a tag nor a category of the list.
+    [manifest({ tags: undefined, domain: 'harbours' }), /Sharing → Category/],
     [manifest({ language: undefined }), /Sharing → Language/],
     [manifest({ slug: undefined }), /short name/],
   ];
@@ -69,7 +69,7 @@ test('media left over from an earlier version are left out, with a note', () => 
   assert.match(result.warnings[0], /1 file\(s\) in media\/ are not used/);
 });
 
-test('a topic stands for tags, and tags for a topic; more than three tags is a warning', () => {
+test('a category stands for tags, and tags for a category; more than three tags is a warning', () => {
   const said = (quiz) => {
     const result = validateFiles(files(manifest(quiz)));
     assert.equal(result.ok, true, errorOf(result));

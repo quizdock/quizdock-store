@@ -8895,7 +8895,7 @@ function validateFiles(files) {
     errors.push(`The quiz needs a language. In QuizDock: quiz settings \u2192 Sharing \u2192 Language, ${EXPORT_AGAIN}.`);
   }
   if (!DOMAINS.includes(quiz.domain) && !quiz.tags?.length) {
-    errors.push(`The quiz needs a topic, or at least one tag. In QuizDock: quiz settings \u2192 Sharing \u2192 Topic or Tags, ${EXPORT_AGAIN}.`);
+    errors.push(`The quiz needs a category, or at least one tag. In QuizDock: quiz settings \u2192 Sharing \u2192 Category or Tags, ${EXPORT_AGAIN}.`);
   }
   const used = [...referencedMedia(manifest)].sort();
   const missing = used.filter((path) => !files[path]);
@@ -8916,7 +8916,7 @@ function validateFiles(files) {
   if (errors.length) return fail(...errors);
   if (quiz.tags?.length > TAGS_ENOUGH) {
     warnings.push(
-      `${quiz.tags.length} tags: ${TAGS_ENOUGH} are enough. The store is sorted by topic, tags only help the search.`
+      `${quiz.tags.length} tags: ${TAGS_ENOUGH} are enough. The store is sorted by category, tags only help the search.`
     );
   }
   const unused = Object.keys(files).filter((p) => p.startsWith("media/") && !used.includes(p));
@@ -9144,7 +9144,7 @@ function buildIndex(options) {
       description: quiz.description ?? null,
       language: quiz.language,
       tags: quiz.tags ?? [],
-      // As the quiz says them: a topic a later QuizDock adds is its readers' to show as "other".
+      // As the quiz says them: a category a later QuizDock adds is its readers' to show as "other".
       // An audience or a difficulty outside its list says nothing.
       domain: quiz.domain ?? null,
       audience: AUDIENCES.includes(quiz.audience) ? quiz.audience : null,

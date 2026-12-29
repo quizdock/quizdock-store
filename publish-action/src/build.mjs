@@ -148,7 +148,7 @@ export function buildIndex(options) {
         description: quiz.description ?? null,
         language: quiz.language,
         tags: quiz.tags ?? [],
-        // As the quiz says them: a topic a later QuizDock adds is its readers' to show as "other".
+        // As the quiz says them: a category a later QuizDock adds is its readers' to show as "other".
         // An audience or a difficulty outside its list says nothing.
         domain: quiz.domain ?? null,
         audience: AUDIENCES.includes(quiz.audience) ? quiz.audience : null,
