@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { posix, join } from 'node:path';
 import { zipSync } from 'fflate';
 import {
   AUDIENCES,
@@ -11,11 +11,14 @@ import {
   validateFiles,
   validateThemeFiles,
 } from './validate.mjs';
+import { validateSelection } from './selections.mjs';
 
 export const TEMPLATE_NAME = 'quizdock-store-collection';
 /** The most quizzes QuizDock reads from one source: an index with more is refused whole. */
 export const MAX_QUIZZES = 500;
-/** How deep an author's own sorting folders may go under `quizzes/` or `themes/`. */
+/** The most selections, likewise. */
+export const MAX_SELECTIONS = 200;
+/** How deep an author's own sorting folders may go under `quizzes/`, `themes/` or `selections/`. */
 const MAX_DEPTH = 3;
 /** The optional picture of an entry, next to its manifest: WebP first, the lighter of the two. */
 const PREVIEWS = [
@@ -23,6 +26,8 @@ const PREVIEWS = [
   { file: 'preview.png', ext: 'png', is: (b) => [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every((v, i) => b[i] === v) },
 ];
 const PREVIEW_MAX_BYTES = 500 * 1024;
+/** The sorting folder an entry is in, under `quizzes/`; empty when it is in none. */
+const dirname = (path) => posix.dirname(path).replace(/^\.$/, '');
 const ascii = (bytes, from, to) => String.fromCharCode(...bytes.subarray(from, to));
 
 /**
@@ -35,6 +40,7 @@ const ZIP_DATE = new Date(1980, 0, 1, 0, 0, 0);
 /**
  * Reads every quiz folder of `dir` (`<folder>/quiz.json` and `<folder>/media/`)
  * and every theme folder of `themesDir` (`<folder>/theme.json` and `media/`),
+ * and every selection of `selectionsDir` (`<folder>/selection.json`),
  * validates each one on its own, and writes to `outDir` a reproducible
  * `<slug>.quizdock.zip` per publishable quiz and `<slug>.quizdock-theme.zip`
  * per publishable theme, with their `index.json`. The
@@ -43,7 +49,7 @@ const ZIP_DATE = new Date(1980, 0, 1, 0, 0, 0);
  * the others are still published.
  *
  * @param {{
- *   dir: string, themesDir?: string, outDir: string, baseUrl: string, maxBytes: number,
+ *   dir: string, themesDir?: string, selectionsDir?: string, outDir: string, baseUrl: string, maxBytes: number,
  *   host: string, vendor: string, repository?: string,
  *   homepage?: string, issues?: string, now?: Date, maxQuizzes?: number,
  * }} options
@@ -173,6 +179,9 @@ export function buildIndex(options) {
     generatedAt: (options.now ?? new Date()).toISOString(),
     quizzes,
     themes: options.themesDir ? buildThemes(options, report, outDir) : [],
+    selections: options.selectionsDir
+      ? buildSelections(options, new Map(published.map((v) => [v.manifest.quiz.slug, dirname(v.entry.file)])), report, outDir)
+      : [],
   };
   writeFileSync(join(outDir, 'index.json'), `${JSON.stringify(index, null, 2)}\n`);
   return { index, report, notices };
@@ -302,7 +311,68 @@ function buildThemes(options, report, outDir) {
 }
 
 /**
- * The picture an author may put next to `quiz.json` or `theme.json` to show the
+ * The selections of `selectionsDir`, checked and reported into `report`: the entries of the
+ * index's `selections`, whole, their references as ids. `quizzes`: the sorting folder of each
+ * quiz published, by short name.
+ */
+function buildSelections(options, quizzes, report, outDir) {
+  const { selectionsDir, baseUrl, maxBytes, host, vendor } = options;
+  const root = selectionsDir.split(/[\\/]/).filter(Boolean).pop();
+  const valid = [];
+  for (const { name, kind } of listEntries(selectionsDir, 'selection.json')) {
+    const file = `${root}/${name}`;
+    if (kind === 'file') {
+      report.push({ file, path: name, root, errors: [straySelectionMessage(name)], warnings: [] });
+      continue;
+    }
+    const files = readFolder(join(selectionsDir, name), 'selection.json', maxBytes) ?? {};
+    const result = validateSelection(files['selection.json'], { source: `${host}/${vendor}`, quizzes });
+    const entry = { file, path: `${name}/selection.json`, root, errors: result.errors ?? [], warnings: result.warnings };
+    report.push(entry);
+    if (result.ok) valid.push({ entry, selection: result.selection, preview: readPreview(join(selectionsDir, name), entry.warnings) });
+  }
+  const published = [];
+  for (const [slug, group] of Map.groupBy(valid, (v) => v.selection.slug)) {
+    if (group.length === 1) published.push(group[0]);
+    else {
+      const names = group.map((v) => v.entry.file).join(', ');
+      for (const v of group) v.entry.errors.push(`Several folders carry the short name "${slug}" (${names}). Delete the older one, or publish one of them under another name.`);
+    }
+  }
+  published.sort((a, b) => a.selection.slug.localeCompare(b.selection.slug));
+  for (const beyond of published.splice(MAX_SELECTIONS)) {
+    beyond.entry.errors.push(`This collection already publishes ${MAX_SELECTIONS} selections, the most the store lists from one collection.`);
+  }
+  return published.map(({ selection, preview }) => {
+    const { slug, revision, updatedAt, ...says } = selection;
+    const picture = preview && `${slug}.quizdock-selection.preview.${preview.ext}`;
+    if (preview) writeFileSync(join(outDir, picture), preview.bytes);
+    return {
+      kind: 'selection',
+      id: `${host}/${vendor}/selections/${slug}`,
+      slug,
+      preview: preview ? `${baseUrl.replace(/\/$/, '')}/${picture}` : null,
+      // Of what it says, references resolved: another one is another version, whatever its number.
+      sha256: createHash('sha256').update(JSON.stringify(says)).digest('hex'),
+      revision,
+      updatedAt,
+      ...says,
+    };
+  });
+}
+
+function straySelectionMessage(name) {
+  if (name.toLowerCase().endsWith('.zip')) {
+    return 'This is a zip. Unzip it on your computer, upload the folder you get into selections/, then delete this file.';
+  }
+  if (name === 'selection.json') {
+    return 'The selection was uploaded without its folder. Upload the whole folder instead (the one you get by unzipping the file), then delete this one.';
+  }
+  return 'Only selection folders belong in selections/. Delete this file.';
+}
+
+/**
+ * The picture an author may put next to `quiz.json`, `theme.json` or `selection.json` to show the
  * entry in a catalogue. It is optional and never part of the zip; one that cannot
  * be used is a warning, the entry is published without it.
  */
@@ -382,7 +452,8 @@ export function reportMarkdown({ index, report, notices }) {
   const themes = index.themes?.length
     ? ` and **${index.themes.length}** theme(s)`
     : '';
-  lines.push(`**${index.quizzes.length}** quiz(zes)${themes} published, **${failed.length}** not published.`, '');
+  const selections = index.selections?.length ? ` and **${index.selections.length}** selection(s)` : '';
+  lines.push(`**${index.quizzes.length}** quiz(zes)${themes}${selections} published, **${failed.length}** not published.`, '');
   for (const r of report) {
     const status = r.errors.length ? '❌' : '✅';
     lines.push(`## ${status} ${r.file}`);

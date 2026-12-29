@@ -6,7 +6,7 @@ import { syncRelease } from './github.mjs';
 import { maxBytesFrom } from './validate.mjs';
 
 /**
- * The GitHub Action: validates the repository's quizzes and themes, publishes the valid
+ * The GitHub Action: validates the repository's quizzes, themes and selections, publishes the valid
  * ones with their index to a rolling release, and fails (a red cross linking
  * to the report) when a quiz could not be published.
  */
@@ -25,6 +25,7 @@ async function main() {
   const result = buildIndex({
     dir: join(workspace, 'quizzes'),
     themesDir: join(workspace, 'themes'),
+    selectionsDir: join(workspace, 'selections'),
     outDir,
     baseUrl: `${server}/${repository}/releases/download/${tag}`,
     maxBytes: maxBytesFrom(input('max-mb', '20')),

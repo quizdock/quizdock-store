@@ -86,6 +86,9 @@ Proposal: **`<forge host>/<vendor>/<slug>`**, for example `github.com/alice/worl
         autumn.quizdock-theme/
           theme.json
           media/…
+      selections/
+        european-tour.quizdock-selection/
+          selection.json
       README.md
       .github/workflows/publish.yml
 
@@ -93,10 +96,14 @@ Proposal: **`<forge host>/<vendor>/<slug>`**, for example `github.com/alice/worl
 - **Identity comes from the bundle `slug`, not the folder name.** A folder name can drift: a browser saves a second download as `world-capitals.quizdock (1).zip`, which unzips to `world-capitals.quizdock (1)/`. If two folders carry the same slug, the CLI publishes neither and reports the conflict: two versions of one quiz (delete the older folder) or two different quizzes with the same title (change the slug of one in QuizDock's publication export). It never guesses.
 - **To add** a quiz, unzip the export and upload its folder into `quizzes/`. **To update** it, upload the new folder over the old one (delete the old one if its name differs). **To remove** it, delete the folder.
 - A zip, or loose files, dropped into `quizzes/` are refused with a message saying what to upload instead.
-- An author may sort a collection: under `quizzes/` and `themes/`, a folder that holds no manifest but other folders is a sorting folder, read up to three levels deep. The index is the same whatever the sorting.
+- An author may sort a collection: under `quizzes/`, `themes/` and `selections/`, a folder that holds no manifest but other folders is a sorting folder, read up to three levels deep. The index is the same whatever the sorting.
 - Media files the quiz no longer uses (left over from an earlier version) stay in the folder but are left out of the zip, with a note.
 - The first run, with an empty `quizzes/` folder, publishes an empty index and does not fail.
 - **Themes** follow the same rules in `themes/`: one folder = one theme exported from QuizDock's themes page, unzipped (`theme.json` and `media/`). Its short name is the theme's `slug`, else one made from its name as QuizDock names the export.
+- **Selections** follow the same rules in `selections/`: one folder = one selection QuizDock published, unzipped (`selection.json`). It is a list of references to quizzes, never a copy of them, and has no licence of its own. A reference is written as an import is in JavaScript:
+  - `./world-capitals`, or `./geography/world-capitals` with the sorting folder: a quiz of the same collection. **The short name decides**, a folder only helps a reader: a quiz sorted elsewhere since is still found, and the report says the path to correct. A short name the collection does not publish refuses the selection.
+  - `github.com/bob/rivers`: a quiz of another collection, by its id. The action does not check that it exists: a reader leaves out what it does not find.
+  - Never a version: a collection serves the current version of each quiz only.
 - `publish.yml` only calls the shared action (`uses: quizdock/quizdock-store/publish-action@main`, until the store is stable). A fix to validation or to the index reaches every author with no change on their side.
 
 ## Media
@@ -130,7 +137,7 @@ The CLI repeats the checks a bundle can prove, since a zip can come from anywher
 
 On every push to the default branch:
 
-1. **Validate each quiz folder, and each theme folder, on its own:**
+1. **Validate each quiz folder, each theme folder, and each selection, on its own:**
    - bundle JSON Schema, at the pinned version;
    - every media the quiz uses is present;
    - total size;
@@ -189,15 +196,35 @@ The CLI is a standalone Node script. It runs just as well in GitLab CI, Forgejo 
       "license": "CC-BY-4.0",
       "accessible": false
     }
+  ],
+  "selections": [
+    {
+      "kind": "selection",
+      "id": "github.com/alice/selections/european-tour",
+      "slug": "european-tour",
+      "preview": null,
+      "sha256": "…",
+      "revision": 2,
+      "updatedAt": "2026-12-29T20:00:00Z",
+      "name": "European tour",
+      "description": "…",
+      "language": "en",
+      "quizzes": [
+        { "id": "github.com/alice/world-capitals", "mode": "manual", "autoStart": true },
+        { "id": "github.com/bob/rivers", "mode": "auto", "autoStart": true }
+      ]
+    }
   ]
 }
 ```
 
-Every entry says its `kind` (`quiz`, `theme`); `themes` is empty in a source without themes. A quiz's `updatedAt` is its bundle's, and `null` for a bundle without one (the field is optional there): a reader must take both. An entry's `preview` is the address of its picture, or `null`: an author may put a `preview.webp`, or a `preview.png`, (500 kB at most) next to `quiz.json` or `theme.json`, which the action publishes beside the zip, never inside it. A reader shows its own default picture for an entry without one, and crops the picture to its own frame; an index published before the field has none, so a reader must take its absence. A reader of the first index version, which knows only `quizzes`, reads it unchanged. A theme's identity sits under `themes/`, so a quiz and a theme may share a slug.
+Every entry says its `kind` (`quiz`, `theme`, `selection`); `themes` is empty in a source without themes. A quiz's `updatedAt` is its bundle's, and `null` for a bundle without one (the field is optional there): a reader must take both. An entry's `preview` is the address of its picture, or `null`: an author may put a `preview.webp`, or a `preview.png`, (500 kB at most) next to `quiz.json` or `theme.json`, which the action publishes beside the zip, never inside it. A reader shows its own default picture for an entry without one, and crops the picture to its own frame; an index published before the field has none, so a reader must take its absence. A reader of the first index version, which knows only `quizzes`, reads it unchanged. A theme's identity sits under `themes/`, so a quiz and a theme may share a slug.
 
 A quiz's `domain` (its category), `audience` and `difficulty` came after the first indexes, which have none: a reader takes their absence, and `null`. A category it does not know counts as `other`; an audience or a difficulty it does not know says nothing.
 
 A quiz's `revision` is its bundle's publication counter, or `null`; an index published before the field has none. It does not replace `sha256`, which alone says that a file changed: an author may publish a quiz again without moving its counter. It serves to compare a quiz with a copy that does not come from the store, one shipped with QuizDock.
+
+A **selection**'s entry holds all of it, there is nothing else to download: its quizzes in order, as ids only, each with its pace (`mode`, `manual` or `auto`) and whether it starts on its own (`autoStart`). Its `sha256` is that of what it says (its name, description, language and quizzes): a new number, another picture or a reference written another way do not change it. An index published before selections has no such list, and a reader from before ignores it.
 
 URLs are absolute: QuizDock never builds a URL from a platform's naming scheme.
 

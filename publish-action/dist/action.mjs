@@ -8079,7 +8079,7 @@ import { join as join3 } from "node:path";
 // src/build.mjs
 import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync as readdirSync2, readFileSync as readFileSync2, statSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { posix, join } from "node:path";
 
 // node_modules/fflate/esm/index.mjs
 import { createRequire } from "module";
@@ -9043,15 +9043,100 @@ function validateThemeFiles(files) {
   return { ok: true, manifest, media, warnings };
 }
 
+// src/selections.mjs
+var FORMAT = "quizdock/selection";
+var VERSION = 1;
+var MAX_LINES = 50;
+var NAME_MAX = 60;
+var DESCRIPTION_MAX = 2e3;
+var SLUG_MAX = 60;
+var SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+var LANGUAGE_RE2 = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
+var DATE_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?Z$/;
+var AGAIN = "In QuizDock, publish the selection again, unzip its file and upload the new folder in place of this one.";
+var isSlug = (text) => text.length <= SLUG_MAX && SLUG_RE.test(text);
+function readReference(text) {
+  if (typeof text !== "string" || text.length > 600) return null;
+  const parts = text.split("/");
+  const slug = parts.at(-1);
+  if (parts.some((part) => part === "" || part === "..") || !isSlug(slug)) return null;
+  if (parts[0] === ".") return parts.includes(".", 1) ? null : { slug, folder: parts.slice(1, -1).join("/") };
+  return parts.length >= 3 && !parts.includes(".") && /^[a-z0-9.-]+(:\d+)?$/i.test(parts[0]) ? { id: text } : null;
+}
+function validateSelection(bytes, { source, quizzes }) {
+  const warnings = [];
+  const errors = [];
+  const fail = (...said2) => ({ ok: false, errors: said2, warnings });
+  if (!bytes) {
+    return fail("The folder holds no selection.json. Upload the folder you get by unzipping the file QuizDock makes for the store, as it is.");
+  }
+  let said;
+  try {
+    said = JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    return fail(`The selection cannot be read (selection.json is not valid JSON). ${AGAIN}`);
+  }
+  if (said?.format !== FORMAT) return fail(`This is not a QuizDock selection. ${AGAIN}`);
+  if (Number.isInteger(said.version) && said.version > VERSION) {
+    return fail(
+      `This selection was made by a newer QuizDock (format version ${said.version}) than the store reads yet (up to ${VERSION}). It will be published once the store supports it; nothing to fix on your side.`
+    );
+  }
+  const name = typeof said.name === "string" ? said.name.trim() : "";
+  const wrong = said.version !== VERSION ? "version" : typeof said.slug !== "string" || !isSlug(said.slug) ? "slug" : !name || name.length > NAME_MAX ? "name" : said.description != null && (typeof said.description !== "string" || said.description.length > DESCRIPTION_MAX) ? "description" : typeof said.language !== "string" || !LANGUAGE_RE2.test(said.language) ? "language" : said.revision != null && !(Number.isInteger(said.revision) && said.revision >= 0) ? "revision" : said.updatedAt != null && !(typeof said.updatedAt === "string" && DATE_RE.test(said.updatedAt)) ? "updatedAt" : !Array.isArray(said.quizzes) ? "quizzes" : null;
+  if (wrong) return fail(`The selection does not match QuizDock's format (${wrong}). ${AGAIN}`);
+  if (said.quizzes.length === 0) return fail("The selection holds no quiz.");
+  if (said.quizzes.length > MAX_LINES) return fail(`The selection holds more than ${MAX_LINES} quizzes.`);
+  const lines = [];
+  for (const [i, line] of said.quizzes.entries()) {
+    const written = line?.quiz;
+    const reference = readReference(written);
+    const mode = line?.mode ?? "manual";
+    const autoStart = line?.autoStart ?? true;
+    if (!reference || !["manual", "auto"].includes(mode) || typeof autoStart !== "boolean") {
+      errors.push(`Quiz ${i + 1} (${JSON.stringify(written) ?? "nothing"}) cannot be read. Write "./its-short-name" for a quiz of this collection, or its id in the store ("github.com/alice/world-capitals").`);
+      continue;
+    }
+    const own = reference.slug ?? (reference.id.startsWith(`${source}/`) ? reference.id.slice(source.length + 1) : null);
+    if (own !== null && !quizzes.has(own)) {
+      errors.push(`Quiz ${i + 1} (${written}): this collection publishes no quiz of that short name. Upload it into quizzes/, fix it if this report refuses it, or take it out of the selection.`);
+      continue;
+    }
+    if (own !== null && reference.id) warnings.push(`${written} is in this collection: write "./${own}", which still holds if the collection moves.`);
+    if (reference.folder && quizzes.get(own) !== reference.folder) {
+      warnings.push(`${written} is now "./${[quizzes.get(own), own].filter(Boolean).join("/")}": it is found all the same, correct it when you can.`);
+    }
+    lines.push({ id: reference.id ?? `${source}/${own}`, mode, autoStart });
+  }
+  const twice = lines.find((line, i) => lines.findIndex((other) => other.id === line.id) !== i);
+  if (twice) errors.push(`${twice.id} is there more than once: a selection holds each quiz once.`);
+  if (errors.length) return { ok: false, errors, warnings };
+  return {
+    ok: true,
+    warnings,
+    selection: {
+      slug: said.slug,
+      name,
+      description: said.description?.trim() || null,
+      language: said.language,
+      revision: said.revision ?? null,
+      updatedAt: said.updatedAt ?? null,
+      quizzes: lines
+    }
+  };
+}
+
 // src/build.mjs
 var TEMPLATE_NAME = "quizdock-store-collection";
 var MAX_QUIZZES = 500;
+var MAX_SELECTIONS = 200;
 var MAX_DEPTH = 3;
 var PREVIEWS = [
   { file: "preview.webp", ext: "webp", is: (b) => ascii(b, 0, 4) === "RIFF" && ascii(b, 8, 12) === "WEBP" },
   { file: "preview.png", ext: "png", is: (b) => [137, 80, 78, 71, 13, 10, 26, 10].every((v, i) => b[i] === v) }
 ];
 var PREVIEW_MAX_BYTES = 500 * 1024;
+var dirname = (path) => posix.dirname(path).replace(/^\.$/, "");
 var ascii = (bytes, from, to) => String.fromCharCode(...bytes.subarray(from, to));
 var ZIP_DATE = new Date(1980, 0, 1, 0, 0, 0);
 function buildIndex(options) {
@@ -9167,7 +9252,8 @@ function buildIndex(options) {
     },
     generatedAt: (options.now ?? /* @__PURE__ */ new Date()).toISOString(),
     quizzes,
-    themes: options.themesDir ? buildThemes(options, report, outDir) : []
+    themes: options.themesDir ? buildThemes(options, report, outDir) : [],
+    selections: options.selectionsDir ? buildSelections(options, new Map(published.map((v) => [v.manifest.quiz.slug, dirname(v.entry.file)])), report, outDir) : []
   };
   writeFileSync(join(outDir, "index.json"), `${JSON.stringify(index, null, 2)}
 `);
@@ -9274,6 +9360,60 @@ function buildThemes(options, report, outDir) {
   }
   return themes.sort((a, b) => a.slug.localeCompare(b.slug));
 }
+function buildSelections(options, quizzes, report, outDir) {
+  const { selectionsDir, baseUrl, maxBytes, host, vendor } = options;
+  const root = selectionsDir.split(/[\\/]/).filter(Boolean).pop();
+  const valid = [];
+  for (const { name, kind } of listEntries(selectionsDir, "selection.json")) {
+    const file = `${root}/${name}`;
+    if (kind === "file") {
+      report.push({ file, path: name, root, errors: [straySelectionMessage(name)], warnings: [] });
+      continue;
+    }
+    const files = readFolder(join(selectionsDir, name), "selection.json", maxBytes) ?? {};
+    const result = validateSelection(files["selection.json"], { source: `${host}/${vendor}`, quizzes });
+    const entry = { file, path: `${name}/selection.json`, root, errors: result.errors ?? [], warnings: result.warnings };
+    report.push(entry);
+    if (result.ok) valid.push({ entry, selection: result.selection, preview: readPreview(join(selectionsDir, name), entry.warnings) });
+  }
+  const published = [];
+  for (const [slug, group] of Map.groupBy(valid, (v) => v.selection.slug)) {
+    if (group.length === 1) published.push(group[0]);
+    else {
+      const names = group.map((v) => v.entry.file).join(", ");
+      for (const v of group) v.entry.errors.push(`Several folders carry the short name "${slug}" (${names}). Delete the older one, or publish one of them under another name.`);
+    }
+  }
+  published.sort((a, b) => a.selection.slug.localeCompare(b.selection.slug));
+  for (const beyond of published.splice(MAX_SELECTIONS)) {
+    beyond.entry.errors.push(`This collection already publishes ${MAX_SELECTIONS} selections, the most the store lists from one collection.`);
+  }
+  return published.map(({ selection, preview }) => {
+    const { slug, revision, updatedAt, ...says } = selection;
+    const picture = preview && `${slug}.quizdock-selection.preview.${preview.ext}`;
+    if (preview) writeFileSync(join(outDir, picture), preview.bytes);
+    return {
+      kind: "selection",
+      id: `${host}/${vendor}/selections/${slug}`,
+      slug,
+      preview: preview ? `${baseUrl.replace(/\/$/, "")}/${picture}` : null,
+      // Of what it says, references resolved: another one is another version, whatever its number.
+      sha256: createHash("sha256").update(JSON.stringify(says)).digest("hex"),
+      revision,
+      updatedAt,
+      ...says
+    };
+  });
+}
+function straySelectionMessage(name) {
+  if (name.toLowerCase().endsWith(".zip")) {
+    return "This is a zip. Unzip it on your computer, upload the folder you get into selections/, then delete this file.";
+  }
+  if (name === "selection.json") {
+    return "The selection was uploaded without its folder. Upload the whole folder instead (the one you get by unzipping the file), then delete this one.";
+  }
+  return "Only selection folders belong in selections/. Delete this file.";
+}
 function readPreview(folder, warnings) {
   for (const { file, ext, is } of PREVIEWS) {
     const full = join(folder, file);
@@ -9338,7 +9478,8 @@ function reportMarkdown({ index, report, notices }) {
   for (const notice of notices) lines.push(`> ${notice}`, "");
   const failed = report.filter((r) => r.errors.length);
   const themes = index.themes?.length ? ` and **${index.themes.length}** theme(s)` : "";
-  lines.push(`**${index.quizzes.length}** quiz(zes)${themes} published, **${failed.length}** not published.`, "");
+  const selections = index.selections?.length ? ` and **${index.selections.length}** selection(s)` : "";
+  lines.push(`**${index.quizzes.length}** quiz(zes)${themes}${selections} published, **${failed.length}** not published.`, "");
   for (const r of report) {
     const status = r.errors.length ? "\u274C" : "\u2705";
     lines.push(`## ${status} ${r.file}`);
@@ -9452,6 +9593,7 @@ async function main() {
   const result = buildIndex({
     dir: join3(workspace, "quizzes"),
     themesDir: join3(workspace, "themes"),
+    selectionsDir: join3(workspace, "selections"),
     outDir,
     baseUrl: `${server}/${repository}/releases/download/${tag}`,
     maxBytes: maxBytesFrom(input("max-mb", "20")),
