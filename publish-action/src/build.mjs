@@ -3,6 +3,8 @@ import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'n
 import { join } from 'node:path';
 import { zipSync } from 'fflate';
 import {
+  AUDIENCES,
+  DIFFICULTIES,
   megabytes,
   questionCount,
   themeSlug,
@@ -70,7 +72,7 @@ export function buildIndex(options) {
         file: name,
         path,
         errors: [
-          `The folder weighs more than ${megabytes(maxBytes)}. In QuizDock, lighten or remove the quiz's heaviest media, then choose Export for publication again, unzip it and upload the new folder in place of this one.`,
+          `The folder weighs more than ${megabytes(maxBytes)}. In QuizDock, lighten or remove the quiz's heaviest media, then make its file again (Publish → Community store, or Export for publication), unzip it and upload the new folder in place of this one.`,
         ],
         warnings: [],
       });
@@ -87,7 +89,7 @@ export function buildIndex(options) {
         file: name,
         path,
         errors: [
-          `The quiz weighs ${megabytes(zip.length)}, over the ${megabytes(maxBytes)} limit. In QuizDock, lighten or remove its heaviest media, then choose Export for publication again, unzip it and upload the new folder.`,
+          `The quiz weighs ${megabytes(zip.length)}, over the ${megabytes(maxBytes)} limit. In QuizDock, lighten or remove its heaviest media, then make its file again (Publish → Community store, or Export for publication), unzip it and upload the new folder.`,
         ],
         warnings: result.warnings,
       });
@@ -107,7 +109,7 @@ export function buildIndex(options) {
       const names = group.map((v) => v.entry.file).join(', ');
       for (const v of group) {
         v.entry.errors.push(
-          `Several folders carry the short name "${slug}" (${names}). If they are versions of the same quiz, delete the older folder. If they are different quizzes, give one of them another short name in QuizDock's Export for publication.`,
+          `Several folders carry the short name "${slug}" (${names}). If they are versions of the same quiz, delete the older folder. If they are different quizzes, duplicate one of them in QuizDock, give the copy another title and publish it instead.`,
         );
       }
       continue;
@@ -145,7 +147,12 @@ export function buildIndex(options) {
         title: quiz.title.trim(),
         description: quiz.description ?? null,
         language: quiz.language,
-        tags: quiz.tags,
+        tags: quiz.tags ?? [],
+        // As the quiz says them: a topic a later QuizDock adds is its readers' to show as "other".
+        // An audience or a difficulty outside its list says nothing.
+        domain: quiz.domain ?? null,
+        audience: AUDIENCES.includes(quiz.audience) ? quiz.audience : null,
+        difficulty: DIFFICULTIES.includes(quiz.difficulty) ? quiz.difficulty : null,
         license: quiz.license,
         questionCount: questionCount(manifest),
         updatedAt: quiz.updatedAt ?? null,

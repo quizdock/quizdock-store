@@ -35,10 +35,19 @@ function run(setup, options = {}) {
 test('builds one zip per quiz folder, named after its slug, with an index', () => {
   const { index, outDir } = run((dir) => {
     writeFolder(dir, 'world-capitals.quizdock (1)');
-    writeFolder(dir, 'music', files(manifest({ slug: '80s-music', title: '80s music', tags: ['music'] })));
+    writeFolder(dir, 'music', files(manifest({ slug: '80s-music', title: '80s music', tags: undefined, domain: 'music', audience: 'adults', difficulty: 'legendary' })));
   });
   assert.deepEqual(readdirSync(outDir).sort(), ['80s-music.quizdock.zip', 'index.json', 'world-capitals.quizdock.zip']);
   const entry = index.quizzes.find((q) => q.slug === 'world-capitals');
+  // A quiz from before: tags, and nothing said of the rest.
+  const terms = ({ tags, domain, audience, difficulty }) => ({ tags, domain, audience, difficulty });
+  assert.deepEqual(terms(entry), { tags: ['geography'], domain: null, audience: null, difficulty: null });
+  assert.deepEqual(terms(index.quizzes.find((q) => q.slug === '80s-music')), {
+    tags: [],
+    domain: 'music',
+    audience: 'adults',
+    difficulty: null,
+  });
   assert.equal(entry.id, 'github.com/alice/world-capitals');
   assert.equal(entry.url, 'https://github.com/alice/quizdock-store-collection/releases/download/quizzes/world-capitals.quizdock.zip');
   assert.equal(entry.questionCount, 1);

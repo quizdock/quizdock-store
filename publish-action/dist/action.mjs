@@ -8811,6 +8811,28 @@ var SUPPORTED_VERSION = Math.max(
 var schema = JSON.parse(
   readFileSync(new URL(`quiz-bundle.v${SUPPORTED_VERSION}.json`, SCHEMA_DIR), "utf8")
 );
+var DOMAINS = [
+  "general",
+  "geography",
+  "history",
+  "science",
+  "nature",
+  "mathematics",
+  "languages",
+  "literature",
+  "arts",
+  "music",
+  "screen",
+  "sport",
+  "food",
+  "technology",
+  "society",
+  "work",
+  "other"
+];
+var AUDIENCES = ["everyone", "children", "teenagers", "adults"];
+var DIFFICULTIES = ["easy", "medium", "hard"];
+var TAGS_ENOUGH = 3;
 var LICENSES = ["CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0"];
 var LANGUAGE_RE = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
 var SOUND_RE = /\.(mp3|m4a)$/i;
@@ -8831,13 +8853,13 @@ function maxBytesFrom(mb) {
   return (Number.isFinite(n) && n > 0 ? n : 20) * MB;
 }
 var megabytes = (bytes) => `${(bytes / MB).toFixed(1)} MB`;
-var EXPORT_AGAIN = "then choose Export for publication again, unzip it and upload the new folder";
+var EXPORT_AGAIN = "then make its file again (Publish \u2192 Community store, or Export for publication), unzip it and upload the new folder";
 function validateFiles(files) {
   const warnings = [];
   const fail = (...errors2) => ({ ok: false, errors: errors2, warnings });
   if (!files["quiz.json"]) {
     return fail(
-      `The folder holds no quiz.json. Upload the folder you get by unzipping QuizDock's Export for publication, as it is.`
+      `The folder holds no quiz.json. Upload the folder you get by unzipping the file QuizDock makes for the store, as it is.`
     );
   }
   let manifest;
@@ -8872,8 +8894,8 @@ function validateFiles(files) {
   if (!quiz.language || !LANGUAGE_RE.test(quiz.language)) {
     errors.push(`The quiz needs a language. In QuizDock: quiz settings \u2192 Sharing \u2192 Language, ${EXPORT_AGAIN}.`);
   }
-  if (!Array.isArray(quiz.tags) || quiz.tags.length === 0) {
-    errors.push(`The quiz needs at least one tag. In QuizDock: quiz settings \u2192 Sharing \u2192 Tags, ${EXPORT_AGAIN}.`);
+  if (!DOMAINS.includes(quiz.domain) && !quiz.tags?.length) {
+    errors.push(`The quiz needs a topic, or at least one tag. In QuizDock: quiz settings \u2192 Sharing \u2192 Topic or Tags, ${EXPORT_AGAIN}.`);
   }
   const used = [...referencedMedia(manifest)].sort();
   const missing = used.filter((path) => !files[path]);
@@ -8892,6 +8914,11 @@ function validateFiles(files) {
     );
   }
   if (errors.length) return fail(...errors);
+  if (quiz.tags?.length > TAGS_ENOUGH) {
+    warnings.push(
+      `${quiz.tags.length} tags: ${TAGS_ENOUGH} are enough. The store is sorted by topic, tags only help the search.`
+    );
+  }
   const unused = Object.keys(files).filter((p) => p.startsWith("media/") && !used.includes(p));
   if (unused.length) {
     warnings.push(
@@ -9049,7 +9076,7 @@ function buildIndex(options) {
         file: name,
         path,
         errors: [
-          `The folder weighs more than ${megabytes(maxBytes)}. In QuizDock, lighten or remove the quiz's heaviest media, then choose Export for publication again, unzip it and upload the new folder in place of this one.`
+          `The folder weighs more than ${megabytes(maxBytes)}. In QuizDock, lighten or remove the quiz's heaviest media, then make its file again (Publish \u2192 Community store, or Export for publication), unzip it and upload the new folder in place of this one.`
         ],
         warnings: []
       });
@@ -9066,7 +9093,7 @@ function buildIndex(options) {
         file: name,
         path,
         errors: [
-          `The quiz weighs ${megabytes(zip.length)}, over the ${megabytes(maxBytes)} limit. In QuizDock, lighten or remove its heaviest media, then choose Export for publication again, unzip it and upload the new folder.`
+          `The quiz weighs ${megabytes(zip.length)}, over the ${megabytes(maxBytes)} limit. In QuizDock, lighten or remove its heaviest media, then make its file again (Publish \u2192 Community store, or Export for publication), unzip it and upload the new folder.`
         ],
         warnings: result.warnings
       });
@@ -9083,7 +9110,7 @@ function buildIndex(options) {
       const names = group.map((v) => v.entry.file).join(", ");
       for (const v of group) {
         v.entry.errors.push(
-          `Several folders carry the short name "${slug}" (${names}). If they are versions of the same quiz, delete the older folder. If they are different quizzes, give one of them another short name in QuizDock's Export for publication.`
+          `Several folders carry the short name "${slug}" (${names}). If they are versions of the same quiz, delete the older folder. If they are different quizzes, duplicate one of them in QuizDock, give the copy another title and publish it instead.`
         );
       }
       continue;
@@ -9116,7 +9143,12 @@ function buildIndex(options) {
       title: quiz.title.trim(),
       description: quiz.description ?? null,
       language: quiz.language,
-      tags: quiz.tags,
+      tags: quiz.tags ?? [],
+      // As the quiz says them: a topic a later QuizDock adds is its readers' to show as "other".
+      // An audience or a difficulty outside its list says nothing.
+      domain: quiz.domain ?? null,
+      audience: AUDIENCES.includes(quiz.audience) ? quiz.audience : null,
+      difficulty: DIFFICULTIES.includes(quiz.difficulty) ? quiz.difficulty : null,
       license: quiz.license,
       questionCount: questionCount(manifest),
       updatedAt: quiz.updatedAt ?? null

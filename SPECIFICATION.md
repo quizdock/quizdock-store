@@ -118,7 +118,7 @@ Proposal: **`<forge host>/<vendor>/<slug>`**, for example `github.com/alice/worl
 - **Size:** blocks above 20 MB and lists the heaviest media.
 - **File name:** `<slug>.quizdock.zip`.
 
-The CLI repeats the checks a bundle can prove, since a zip can come from anywhere: licence, language, at least one tag, size. Whether the quiz was *ready* only exists in QuizDock and is not checked again. Contributors who use this export should never see a red cross.
+The CLI repeats the checks a bundle can prove, since a zip can come from anywhere: licence, language, a topic of the list or at least one tag, size. More than three tags is a warning. Whether the quiz was *ready* only exists in QuizDock and is not checked again. Contributors who use this export should never see a red cross.
 
 ## Credits and rights
 
@@ -135,7 +135,7 @@ On every push to the default branch:
    - every media the quiz uses is present;
    - total size;
    - quiz licence;
-   - a valid language and at least one tag.
+   - a valid language, and a topic of the list or at least one tag.
 2. **Isolate failures.** An invalid quiz is left out of the index and reported with a message that says what to fix *in QuizDock*. The others are still published: one broken quiz must not block a repository of ten.
 3. **Build one reproducible zip per quiz** (`<slug>.quizdock.zip`) **and per theme** (`<slug>.quizdock-theme.zip`): entries sorted, a fixed date, everything deflated at QuizDock's level. The same files always give the same bytes, so the same sha256.
 4. **Update a single rolling release** (tag `quizzes`). It uploads new or changed zips and deletes removed ones. Unchanged quizzes are never re-uploaded.
@@ -164,6 +164,9 @@ The CLI is a standalone Node script. It runs just as well in GitLab CI, Forgejo 
       "description": "…",
       "language": "en",
       "tags": ["geography"],
+      "domain": "geography",
+      "audience": "everyone",
+      "difficulty": "easy",
       "license": "CC-BY-4.0",
       "questionCount": 20,
       "updatedAt": "2026-09-20T08:00:00Z",
@@ -190,6 +193,8 @@ The CLI is a standalone Node script. It runs just as well in GitLab CI, Forgejo 
 ```
 
 Every entry says its `kind` (`quiz`, `theme`); `themes` is empty in a source without themes. A quiz's `updatedAt` is its bundle's, and `null` for a bundle without one (the field is optional there): a reader must take both. An entry's `preview` is the address of its picture, or `null`: an author may put a `preview.webp`, or a `preview.png`, (500 kB at most) next to `quiz.json` or `theme.json`, which the action publishes beside the zip, never inside it. A reader shows its own default picture for an entry without one, and crops the picture to its own frame; an index published before the field has none, so a reader must take its absence. A reader of the first index version, which knows only `quizzes`, reads it unchanged. A theme's identity sits under `themes/`, so a quiz and a theme may share a slug.
+
+A quiz's `domain` (its topic), `audience` and `difficulty` came after the first indexes, which have none: a reader takes their absence, and `null`. A topic it does not know counts as `other`; an audience or a difficulty it does not know says nothing.
 
 URLs are absolute: QuizDock never builds a URL from a platform's naming scheme.
 

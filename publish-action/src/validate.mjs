@@ -16,6 +16,16 @@ const schema = JSON.parse(
   readFileSync(new URL(`quiz-bundle.v${SUPPORTED_VERSION}.json`, SCHEMA_DIR), 'utf8'),
 );
 
+/** What a quiz is about, whom it is for and how hard it is: QuizDock's closed lists (its `quiz-terms.ts`). */
+export const DOMAINS = [
+  'general', 'geography', 'history', 'science', 'nature', 'mathematics', 'languages', 'literature', 'arts',
+  'music', 'screen', 'sport', 'food', 'technology', 'society', 'work', 'other',
+];
+export const AUDIENCES = ['everyone', 'children', 'teenagers', 'adults'];
+export const DIFFICULTIES = ['easy', 'medium', 'hard'];
+/** Tags past this many only make a search noisier. */
+const TAGS_ENOUGH = 3;
+
 export const LICENSES = ['CC0-1.0', 'CC-BY-4.0', 'CC-BY-SA-4.0'];
 const LANGUAGE_RE = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
 /** The sounds QuizDock stores: MP3, and AAC in an M4A. */
@@ -41,7 +51,8 @@ export function maxBytesFrom(mb) {
 }
 
 export const megabytes = (bytes) => `${(bytes / MB).toFixed(1)} MB`;
-const EXPORT_AGAIN = 'then choose Export for publication again, unzip it and upload the new folder';
+const EXPORT_AGAIN =
+  'then make its file again (Publish → Community store, or Export for publication), unzip it and upload the new folder';
 
 /**
  * Checks one quiz the way the store needs it, from its files (`quiz.json` and
@@ -59,7 +70,7 @@ export function validateFiles(files) {
 
   if (!files['quiz.json']) {
     return fail(
-      `The folder holds no quiz.json. Upload the folder you get by unzipping QuizDock's Export for publication, as it is.`,
+      `The folder holds no quiz.json. Upload the folder you get by unzipping the file QuizDock makes for the store, as it is.`,
     );
   }
   let manifest;
@@ -95,8 +106,9 @@ export function validateFiles(files) {
   if (!quiz.language || !LANGUAGE_RE.test(quiz.language)) {
     errors.push(`The quiz needs a language. In QuizDock: quiz settings → Sharing → Language, ${EXPORT_AGAIN}.`);
   }
-  if (!Array.isArray(quiz.tags) || quiz.tags.length === 0) {
-    errors.push(`The quiz needs at least one tag. In QuizDock: quiz settings → Sharing → Tags, ${EXPORT_AGAIN}.`);
+  // The topic sorts the store. A quiz made before it had one is still taken on its tags.
+  if (!DOMAINS.includes(quiz.domain) && !quiz.tags?.length) {
+    errors.push(`The quiz needs a topic, or at least one tag. In QuizDock: quiz settings → Sharing → Topic or Tags, ${EXPORT_AGAIN}.`);
   }
   const used = [...referencedMedia(manifest)].sort();
   const missing = used.filter((path) => !files[path]);
@@ -121,6 +133,11 @@ export function validateFiles(files) {
   }
   if (errors.length) return fail(...errors);
 
+  if (quiz.tags?.length > TAGS_ENOUGH) {
+    warnings.push(
+      `${quiz.tags.length} tags: ${TAGS_ENOUGH} are enough. The store is sorted by topic, tags only help the search.`,
+    );
+  }
   const unused = Object.keys(files).filter((p) => p.startsWith('media/') && !used.includes(p));
   if (unused.length) {
     warnings.push(
