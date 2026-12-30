@@ -1,7 +1,7 @@
 /**
  * A selection of a collection: a list of references to quizzes, never a copy of them (QuizDock's
  * SPECIFICATIONS-STORE-SELECTIONS). `./slug` or `./folder/slug` names a quiz of the same collection,
- * anything else is a quiz's id in the store (`github.com/alice/world-capitals`).
+ * anything else is a quiz's address in the store (`github.com/alice/quizdock-store-collection/world-capitals`).
  */
 const FORMAT = 'quizdock/selection';
 const VERSION = 1;
@@ -14,11 +14,16 @@ const LANGUAGE_RE = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?Z$/;
 const AGAIN = 'In QuizDock, publish the selection again, unzip its file and upload the new folder in place of this one.';
 
+const named = ({ id, address }) => address ?? id;
+const withoutRepository = (address) => address.split('/').toSpliced(-2, 1).join('/');
 const isSlug = (text) => text.length <= SLUG_MAX && SLUG_RE.test(text);
 
 /**
- * What a reference names: `{ slug, folder }` in the same collection, `{ id }` in another one,
+ * What a reference names: `{ slug, folder }` in the same collection, `{ address }` in another one,
  * or null when it is neither. A path never leaves its collection.
+ *
+ * TEMPORARY: `{ former }` for an address written without its repository (`github.com/alice/world-capitals`),
+ * as they were before. Still read, with a warning.
  */
 export function readReference(text) {
   if (typeof text !== 'string' || text.length > 600) return null;
@@ -26,19 +31,22 @@ export function readReference(text) {
   const slug = parts.at(-1);
   if (parts.some((part) => part === '' || part === '..') || !isSlug(slug)) return null;
   if (parts[0] === '.') return parts.includes('.', 1) ? null : { slug, folder: parts.slice(1, -1).join('/') };
-  // A forge, an account, a short name.
-  return parts.length >= 3 && !parts.includes('.') && /^[a-z0-9.-]+(:\d+)?$/i.test(parts[0]) ? { id: text } : null;
+  // A forge, an account, a repository, a short name.
+  if (parts.length < 3 || parts.includes('.') || !/^[a-z0-9.-]+(:\d+)?$/i.test(parts[0])) return null;
+  return parts.length === 3 ? { former: text } : { address: text };
 }
 
 /**
  * Checks one selection from its `selection.json`, its references turned into ids.
  *
  * @param {Uint8Array | undefined} bytes
- * @param {{ source: string, quizzes: Map<string, string>, }} collection its `<host>/<vendor>`, and
- *   the sorting folder of each quiz it publishes, by short name
+ * @param {{ host: string, vendor: string, repository?: string, quizzes: Map<string, string> }} collection
+ *   where it is, and the sorting folder of each quiz it publishes, by short name
  * @returns {{ ok: true, selection: object, warnings: string[] } | { ok: false, errors: string[], warnings: string[] }}
  */
-export function validateSelection(bytes, { source, quizzes }) {
+export function validateSelection(bytes, { host, vendor, repository, quizzes }) {
+  const account = `${host}/${vendor}`;
+  const collection = repository ? `${account}/${repository}` : null;
   const warnings = [];
   const errors = [];
   const fail = (...said) => ({ ok: false, errors: said, warnings });
@@ -79,23 +87,34 @@ export function validateSelection(bytes, { source, quizzes }) {
     const mode = line?.mode ?? 'manual';
     const autoStart = line?.autoStart ?? true;
     if (!reference || !['manual', 'auto'].includes(mode) || typeof autoStart !== 'boolean') {
-      errors.push(`Quiz ${i + 1} (${JSON.stringify(written) ?? 'nothing'}) cannot be read. Write "./its-short-name" for a quiz of this collection, or its id in the store ("github.com/alice/world-capitals").`);
+      errors.push(`Quiz ${i + 1} (${JSON.stringify(written) ?? 'nothing'}) cannot be read. Write "./its-short-name" for a quiz of this collection, or its address in the store ("github.com/alice/quizdock-store-collection/world-capitals").`);
       continue;
     }
+    const { address, former } = reference;
     // Its own collection's, however it is written.
-    const own = reference.slug ?? (reference.id.startsWith(`${source}/`) ? reference.id.slice(source.length + 1) : null);
+    const own =
+      reference.slug ??
+      (address && collection && address.startsWith(`${collection}/`) ? address.slice(collection.length + 1) : null) ??
+      // Without its repository, another collection of the account may have it.
+      (former?.startsWith(`${account}/`) && quizzes.has(former.slice(account.length + 1)) ? former.slice(account.length + 1) : null);
     if (own !== null && !quizzes.has(own)) {
       errors.push(`Quiz ${i + 1} (${written}): this collection publishes no quiz of that short name. Upload it into quizzes/, fix it if this report refuses it, or take it out of the selection.`);
       continue;
     }
-    if (own !== null && reference.id) warnings.push(`${written} is in this collection: write "./${own}", which still holds if the collection moves.`);
+    if (own !== null && !reference.slug) warnings.push(`${written} is in this collection: write "./${own}", which still holds if the collection moves.`);
+    else if (former) warnings.push(`${written} does not say its repository: write "${former.split('/').slice(0, 2).join('/')}/<repository>/${former.split('/')[2]}". This form will no longer be read one day.`);
     if (reference.folder && quizzes.get(own) !== reference.folder) {
       warnings.push(`${written} is now "./${[quizzes.get(own), own].filter(Boolean).join('/')}": it is found all the same, correct it when you can.`);
     }
-    lines.push({ id: reference.id ?? `${source}/${own}`, mode, autoStart });
+    // `id`: the former address, for a QuizDock from before the repository was part of it.
+    lines.push(
+      own !== null
+        ? { id: `${account}/${own}`, ...(collection && { address: `${collection}/${own}` }), mode, autoStart, own: true }
+        : { id: former ?? withoutRepository(address), ...(address && { address }), mode, autoStart },
+    );
   }
-  const twice = lines.find((line, i) => lines.findIndex((other) => other.id === line.id) !== i);
-  if (twice) errors.push(`${twice.id} is there more than once: a selection holds each quiz once.`);
+  const twice = lines.find((line, i) => lines.findIndex((other) => named(other) === named(line)) !== i);
+  if (twice) errors.push(`${named(twice)} is there more than once: a selection holds each quiz once.`);
   if (errors.length) return { ok: false, errors, warnings };
   return {
     ok: true,

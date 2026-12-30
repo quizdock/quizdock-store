@@ -9054,6 +9054,8 @@ var SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 var LANGUAGE_RE2 = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
 var DATE_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?Z$/;
 var AGAIN = "In QuizDock, publish the selection again, unzip its file and upload the new folder in place of this one.";
+var named = ({ id, address }) => address ?? id;
+var withoutRepository = (address) => address.split("/").toSpliced(-2, 1).join("/");
 var isSlug = (text) => text.length <= SLUG_MAX && SLUG_RE.test(text);
 function readReference(text) {
   if (typeof text !== "string" || text.length > 600) return null;
@@ -9061,9 +9063,12 @@ function readReference(text) {
   const slug = parts.at(-1);
   if (parts.some((part) => part === "" || part === "..") || !isSlug(slug)) return null;
   if (parts[0] === ".") return parts.includes(".", 1) ? null : { slug, folder: parts.slice(1, -1).join("/") };
-  return parts.length >= 3 && !parts.includes(".") && /^[a-z0-9.-]+(:\d+)?$/i.test(parts[0]) ? { id: text } : null;
+  if (parts.length < 3 || parts.includes(".") || !/^[a-z0-9.-]+(:\d+)?$/i.test(parts[0])) return null;
+  return parts.length === 3 ? { former: text } : { address: text };
 }
-function validateSelection(bytes, { source, quizzes }) {
+function validateSelection(bytes, { host, vendor, repository, quizzes }) {
+  const account = `${host}/${vendor}`;
+  const collection = repository ? `${account}/${repository}` : null;
   const warnings = [];
   const errors = [];
   const fail = (...said2) => ({ ok: false, errors: said2, warnings });
@@ -9094,22 +9099,27 @@ function validateSelection(bytes, { source, quizzes }) {
     const mode = line?.mode ?? "manual";
     const autoStart = line?.autoStart ?? true;
     if (!reference || !["manual", "auto"].includes(mode) || typeof autoStart !== "boolean") {
-      errors.push(`Quiz ${i + 1} (${JSON.stringify(written) ?? "nothing"}) cannot be read. Write "./its-short-name" for a quiz of this collection, or its id in the store ("github.com/alice/world-capitals").`);
+      errors.push(`Quiz ${i + 1} (${JSON.stringify(written) ?? "nothing"}) cannot be read. Write "./its-short-name" for a quiz of this collection, or its address in the store ("github.com/alice/quizdock-store-collection/world-capitals").`);
       continue;
     }
-    const own = reference.slug ?? (reference.id.startsWith(`${source}/`) ? reference.id.slice(source.length + 1) : null);
+    const { address, former } = reference;
+    const own = reference.slug ?? (address && collection && address.startsWith(`${collection}/`) ? address.slice(collection.length + 1) : null) ?? // Without its repository, another collection of the account may have it.
+    (former?.startsWith(`${account}/`) && quizzes.has(former.slice(account.length + 1)) ? former.slice(account.length + 1) : null);
     if (own !== null && !quizzes.has(own)) {
       errors.push(`Quiz ${i + 1} (${written}): this collection publishes no quiz of that short name. Upload it into quizzes/, fix it if this report refuses it, or take it out of the selection.`);
       continue;
     }
-    if (own !== null && reference.id) warnings.push(`${written} is in this collection: write "./${own}", which still holds if the collection moves.`);
+    if (own !== null && !reference.slug) warnings.push(`${written} is in this collection: write "./${own}", which still holds if the collection moves.`);
+    else if (former) warnings.push(`${written} does not say its repository: write "${former.split("/").slice(0, 2).join("/")}/<repository>/${former.split("/")[2]}". This form will no longer be read one day.`);
     if (reference.folder && quizzes.get(own) !== reference.folder) {
       warnings.push(`${written} is now "./${[quizzes.get(own), own].filter(Boolean).join("/")}": it is found all the same, correct it when you can.`);
     }
-    lines.push({ id: reference.id ?? `${source}/${own}`, mode, autoStart });
+    lines.push(
+      own !== null ? { id: `${account}/${own}`, ...collection && { address: `${collection}/${own}` }, mode, autoStart, own: true } : { id: former ?? withoutRepository(address), ...address && { address }, mode, autoStart }
+    );
   }
-  const twice = lines.find((line, i) => lines.findIndex((other) => other.id === line.id) !== i);
-  if (twice) errors.push(`${twice.id} is there more than once: a selection holds each quiz once.`);
+  const twice = lines.find((line, i) => lines.findIndex((other) => named(other) === named(line)) !== i);
+  if (twice) errors.push(`${named(twice)} is there more than once: a selection holds each quiz once.`);
   if (errors.length) return { ok: false, errors, warnings };
   return {
     ok: true,
@@ -9127,7 +9137,6 @@ function validateSelection(bytes, { source, quizzes }) {
 }
 
 // src/build.mjs
-var TEMPLATE_NAME = "quizdock-store-collection";
 var MAX_QUIZZES = 500;
 var MAX_SELECTIONS = 200;
 var MAX_DEPTH = 3;
@@ -9142,9 +9151,9 @@ var ZIP_DATE = new Date(1980, 0, 1, 0, 0, 0);
 function buildIndex(options) {
   const { dir, outDir, baseUrl, maxBytes, host, vendor } = options;
   const notices = [];
-  if (options.repository && options.repository !== TEMPLATE_NAME) {
+  if (!options.repository) {
     notices.push(
-      `This repository is named "${options.repository}" rather than "${TEMPLATE_NAME}". Publishing works all the same; only the naming convention of the store is lost.`
+      "The index does not say which repository it comes from (--repository): two collections of one account cannot be told apart."
     );
   }
   const report = [];
@@ -9218,6 +9227,7 @@ function buildIndex(options) {
     if (preview) writeFileSync(join(outDir, picture), preview.bytes);
     return {
       kind: "quiz",
+      // Its former address, for a QuizDock from before the repository was part of it.
       id: `${host}/${vendor}/${quiz.slug}`,
       slug: quiz.slug,
       url: `${baseUrl.replace(/\/$/, "")}/${asset}`,
@@ -9248,6 +9258,8 @@ function buildIndex(options) {
     source: {
       host,
       vendor,
+      // With it, the address of an entry: `<host>/<vendor>/<repository>/<slug>`.
+      repository: options.repository ?? null,
       homepage: options.homepage ?? null,
       issues: options.issues ?? null
     },
@@ -9362,7 +9374,7 @@ function buildThemes(options, report, outDir) {
   return themes.sort((a, b) => a.slug.localeCompare(b.slug));
 }
 function buildSelections(options, quizzes, report, outDir) {
-  const { selectionsDir, baseUrl, maxBytes, host, vendor } = options;
+  const { selectionsDir, baseUrl, maxBytes, host, vendor, repository } = options;
   const root = selectionsDir.split(/[\\/]/).filter(Boolean).pop();
   const valid = [];
   for (const { name, kind } of listEntries(selectionsDir, "selection.json")) {
@@ -9372,7 +9384,7 @@ function buildSelections(options, quizzes, report, outDir) {
       continue;
     }
     const files = readFolder(join(selectionsDir, name), "selection.json", maxBytes) ?? {};
-    const result = validateSelection(files["selection.json"], { source: `${host}/${vendor}`, quizzes });
+    const result = validateSelection(files["selection.json"], { host, vendor, repository, quizzes });
     const entry = { file, path: `${name}/selection.json`, root, errors: result.errors ?? [], warnings: result.warnings };
     report.push(entry);
     if (result.ok) valid.push({ entry, selection: result.selection, preview: readPreview(join(selectionsDir, name), entry.warnings) });
@@ -9399,13 +9411,15 @@ function buildSelections(options, quizzes, report, outDir) {
       slug,
       preview: preview ? `${baseUrl.replace(/\/$/, "")}/${picture}` : null,
       // Of what it says, references resolved: another one is another version, whatever its number.
-      sha256: createHash("sha256").update(JSON.stringify(says)).digest("hex"),
+      sha256: createHash("sha256").update(JSON.stringify({ ...says, quizzes: hashed(says.quizzes) })).digest("hex"),
       revision,
       updatedAt,
-      ...says
+      ...says,
+      quizzes: says.quizzes.map(({ own, ...line }) => line)
     };
   });
 }
+var hashed = (quizzes) => quizzes.map(({ own, address, ...line }) => own || !address ? line : { ...line, address });
 function straySelectionMessage(name) {
   if (name.toLowerCase().endsWith(".zip")) {
     return "This is a zip. Unzip it on your computer, upload the folder you get into selections/, then delete this file.";
