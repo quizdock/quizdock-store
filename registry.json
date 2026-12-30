@@ -10,5 +10,7 @@
     }
   ],
   "reports": "https://github.com/quizdock/quizdock-store/issues",
-  "takedowns": "https://raw.githubusercontent.com/quizdock/quizdock-store/main/takedowns.json"
+  "takedowns": "https://raw.githubusercontent.com/quizdock/quizdock-store/main/takedowns.json",
+  "likes": "https://quizdock-store-likes.fchaussin.workers.dev",
+  "likesTotals": "https://raw.githubusercontent.com/quizdock/quizdock-store/main/likes.json"
 }
