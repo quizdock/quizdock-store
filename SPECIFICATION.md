@@ -116,16 +116,17 @@ Proposal: **`<forge host>/<vendor>/<slug>`**, for example `github.com/alice/worl
 
 ## QuizDock's publication export
 
-[quizdock/quizdock#87](https://github.com/quizdock/quizdock/pull/87). A dedicated action, separate from the ordinary export, which stays a neutral backup. It prepares exactly what the store expects:
+QuizDock's *Publish* window, *Community store* ([quizdock/quizdock#87](https://github.com/quizdock/quizdock/pull/87) made its first form, *Export for publication*). Separate from the ordinary export, which stays a neutral backup. It prepares exactly what the store expects:
 
-- **Slug:** prefilled with the quiz's own (or derived from the title), confirmed at every publication export, never frozen. Changing it warns that the store will see a new quiz.
-- **Licence:** blocks unless it is one of the three allowed.
-- **Language and tags:** required.
+- **Slug:** the quiz's own, derived from the title the first time and kept.
+- **Licence:** required, one of the three allowed.
+- **Language:** required, any there is. QuizDock says when the text does not look like it.
+- **Category, audience and difficulty:** required, each from a closed list of codes that every reader shows in their own language. **Tags** are optional, three at most, for the search alone.
 - **Credits:** warns for each media file without one, as a reminder that the contributor is responsible. It never blocks.
 - **Size:** blocks above 20 MB and lists the heaviest media.
 - **File name:** `<slug>.quizdock.zip`.
 
-The CLI repeats the checks a bundle can prove, since a zip can come from anywhere: licence, language, a category of the list or at least one tag, size. More than three tags is a warning. Whether the quiz was *ready* only exists in QuizDock and is not checked again. Contributors who use this export should never see a red cross.
+The CLI repeats the checks a bundle can prove, since a zip can come from anywhere: licence, language, a category (or, for a quiz made before it had one, at least one tag), size. More than three tags is a warning. Whether the quiz was *ready* only exists in QuizDock and is not checked again. Contributors who use this export should never see a red cross.
 
 ## Credits and rights
 
