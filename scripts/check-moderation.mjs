@@ -28,11 +28,12 @@ if (takedowns.format !== 'quizdock/takedowns' || takedowns.version !== 1 || !Arr
 for (const [i, q] of (takedowns.quizzes ?? []).entries())
   if (
     !text(q?.id) ||
+    (q.address != null && !text(q.address)) ||
     (q.sha256 != null && !/^[a-f0-9]{64}$/.test(q.sha256)) ||
     !date(q?.at) ||
     !text(q?.reason)
   )
-    errors.push(`takedowns.json: quiz ${i + 1} needs id, at (YYYY-MM-DD), reason, and a sha256 of 64 hex digits if any`);
+    errors.push(`takedowns.json: quiz ${i + 1} needs id, address if any, at (YYYY-MM-DD), reason, and a sha256 of 64 hex digits if any`);
 
 const key = (e) => `${String(e.host).toLowerCase()}/${String(e.vendor).toLowerCase()}`;
 const bans = new Set((banned.accounts ?? []).map(key));

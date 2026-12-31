@@ -13,7 +13,6 @@ import {
 } from './validate.mjs';
 import { validateSelection } from './selections.mjs';
 
-export const TEMPLATE_NAME = 'quizdock-store-collection';
 /** The most quizzes QuizDock reads from one source: an index with more is refused whole. */
 export const MAX_QUIZZES = 500;
 /** The most selections, likewise. */
@@ -57,9 +56,9 @@ const ZIP_DATE = new Date(1980, 0, 1, 0, 0, 0);
 export function buildIndex(options) {
   const { dir, outDir, baseUrl, maxBytes, host, vendor } = options;
   const notices = [];
-  if (options.repository && options.repository !== TEMPLATE_NAME) {
+  if (!options.repository) {
     notices.push(
-      `This repository is named "${options.repository}" rather than "${TEMPLATE_NAME}". Publishing works all the same; only the naming convention of the store is lost.`,
+      'The index does not say which repository it comes from (--repository): two collections of one account cannot be told apart.',
     );
   }
 
@@ -143,6 +142,7 @@ export function buildIndex(options) {
       if (preview) writeFileSync(join(outDir, picture), preview.bytes);
       return {
         kind: 'quiz',
+        // Its former address, for a QuizDock from before the repository was part of it.
         id: `${host}/${vendor}/${quiz.slug}`,
         slug: quiz.slug,
         url: `${baseUrl.replace(/\/$/, '')}/${asset}`,
@@ -174,6 +174,8 @@ export function buildIndex(options) {
     source: {
       host,
       vendor,
+      // With it, the address of an entry: `<host>/<vendor>/<repository>/<slug>`.
+      repository: options.repository ?? null,
       homepage: options.homepage ?? null,
       issues: options.issues ?? null,
     },
@@ -317,7 +319,7 @@ function buildThemes(options, report, outDir) {
  * quiz published, by short name.
  */
 function buildSelections(options, quizzes, report, outDir) {
-  const { selectionsDir, baseUrl, maxBytes, host, vendor } = options;
+  const { selectionsDir, baseUrl, maxBytes, host, vendor, repository } = options;
   const root = selectionsDir.split(/[\\/]/).filter(Boolean).pop();
   const valid = [];
   for (const { name, kind } of listEntries(selectionsDir, 'selection.json')) {
@@ -327,7 +329,7 @@ function buildSelections(options, quizzes, report, outDir) {
       continue;
     }
     const files = readFolder(join(selectionsDir, name), 'selection.json', maxBytes) ?? {};
-    const result = validateSelection(files['selection.json'], { source: `${host}/${vendor}`, quizzes });
+    const result = validateSelection(files['selection.json'], { host, vendor, repository, quizzes });
     const entry = { file, path: `${name}/selection.json`, root, errors: result.errors ?? [], warnings: result.warnings };
     report.push(entry);
     if (result.ok) valid.push({ entry, selection: result.selection, preview: readPreview(join(selectionsDir, name), entry.warnings) });
@@ -354,13 +356,18 @@ function buildSelections(options, quizzes, report, outDir) {
       slug,
       preview: preview ? `${baseUrl.replace(/\/$/, '')}/${picture}` : null,
       // Of what it says, references resolved: another one is another version, whatever its number.
-      sha256: createHash('sha256').update(JSON.stringify(says)).digest('hex'),
+      sha256: createHash('sha256').update(JSON.stringify({ ...says, quizzes: hashed(says.quizzes) })).digest('hex'),
       revision,
       updatedAt,
       ...says,
+      quizzes: says.quizzes.map(({ own, ...line }) => line),
     };
   });
 }
+
+/** Its collection's quizzes by their former address alone, as before: the same selection is the same version. */
+const hashed = (quizzes) =>
+  quizzes.map(({ own, address, ...line }) => (own || !address ? line : { ...line, address }));
 
 function straySelectionMessage(name) {
   if (name.toLowerCase().endsWith('.zip')) {

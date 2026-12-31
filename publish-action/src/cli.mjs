@@ -10,7 +10,7 @@ import { maxBytesFrom } from './validate.mjs';
  * `--selections-dir` one per selection.
  *
  *   quizdock-store-publish --dir quizzes --out public --base-url https://quizzes.acme.local/alice \
- *     --host forge.acme.local --vendor alice [--max-mb 20]
+ *     --host forge.acme.local --vendor alice --repository quizzes [--max-mb 20]
  */
 const { values } = parseArgs({
   options: {

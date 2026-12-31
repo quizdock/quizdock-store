@@ -87,6 +87,39 @@ test('only the quizzes of the store are counted', async () => {
     assert.deepEqual(await like(quiz), { status: 404, body: { code: 'unknown_quiz' } });
 });
 
+test('two collections of one account are counted apart, a like without its repository under its own name', async () => {
+  const { send, totals, pages } = await setup();
+  const index = (repository) => ({ source: { repository }, quizzes: [{ id: CAPITALS, slug: 'world-capitals' }] });
+  pages['https://forge.test/alice/index.json'] = index('geography');
+  pages['https://forge.test/alice/more.json'] = {
+    ...index(undefined),
+    source: { homepage: 'https://forge.test/alice/history' },
+  };
+  pages[REGISTRY].sources.push({ host: 'forge.test', vendor: 'alice', index: 'https://forge.test/alice/more.json' });
+  const like = async (body) => (await send('PUT', `/likes/${token()}`, body)).status;
+  const [first, second] = ['geography', 'history'].map((name) => `forge.test/alice/${name}/world-capitals`);
+  assert.equal(await like({ quiz: CAPITALS, address: first }), 204);
+  assert.equal(await like({ address: second }), 204);
+  assert.equal(await like({ quiz: CAPITALS }), 204);
+  assert.equal(await like({ quiz: CAPITALS, address: 'forge.test/alice/none/world-capitals' }), 404);
+  assert.deepEqual((await totals()).quizzes, { [first]: 1, [second]: 1, [CAPITALS]: 1 });
+});
+
+test('a quiz taken down stays out, whatever its author calls their repository', async () => {
+  const { send, pages } = await setup();
+  const at = 'https://forge.test/alice/index.json';
+  pages['https://store.test/takedowns.json'] = {
+    quizzes: [{ id: CAPITALS, address: 'forge.test/alice/history/world-capitals' }],
+  };
+  // Read on the forge: the registry's address names the repository, not the index.
+  pages[REGISTRY].sources[0].index = 'https://forge.test/alice/history/index.json';
+  pages['https://forge.test/alice/history/index.json'] = { ...pages[at], source: { repository: 'renamed' } };
+  const like = async (body) => (await send('PUT', `/likes/${token()}`, body)).status;
+  for (const address of ['forge.test/alice/renamed/world-capitals', 'forge.test/alice/history/world-capitals'])
+    assert.equal(await like({ quiz: CAPITALS, address }), 404);
+  assert.equal(await like({ quiz: CAPITALS }), 404);
+});
+
 test('a quiz just published is found, without the store being read at each unknown one', async () => {
   const { like, pages, read, clock } = await setup();
   await like(CAPITALS);

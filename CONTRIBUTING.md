@@ -7,7 +7,7 @@ Stuck, or new to all this? Ask in [Help with the store](https://github.com/orgs/
 **Before you start (once)**
 
 1. Create a GitHub account.
-2. Open [quizdock/quizdock-store-collection](https://github.com/quizdock/quizdock-store-collection) → **Use this template** → **Create a new repository**. Name it **`quizdock-store-collection`** and keep it **Public**.
+2. Open [quizdock/quizdock-store-collection](https://github.com/quizdock/quizdock-store-collection) → **Use this template** → **Create a new repository**. Keep the name `quizdock-store-collection` or choose your own, and keep it **Public**. Renaming it later breaks the links other authors made to your quizzes.
 
 **Publish a quiz**
 
@@ -34,7 +34,9 @@ A selection is an ordered list of quizzes. It says where they are and holds no c
 
 **Join the store (once, after your first green check)**
 
-Fill in the [registration form](https://github.com/quizdock/quizdock-store/issues/new?template=register.yml). A maintainer looks at your quizzes, usually within a week. After that, everything you publish appears in the store.
+Fill in the [registration form](https://github.com/quizdock/quizdock-store/issues/new?template=register.yml). A maintainer looks at your quizzes, usually within a week. After that, everything you publish in this repository appears in the store.
+
+**A second collection:** make another repository from the template, under another name, and fill in the form for it too.
 
 **Update a quiz, a theme or a selection:** make its file again, unzip it, and upload the folder over the old one (delete the old folder if its name differs). **Remove it:** delete its folder.
 

@@ -2,9 +2,12 @@
  * The store's likes: which quizzes are liked, how many times. No account, no cookie,
  * nothing about who liked or from which server.
  *
- *   PUT    /likes/<token>  { "quiz": "<id>" }   counts a like; sent again, still one
+ *   PUT    /likes/<token>  { "address": "<address>" }   counts a like; sent again, still one
  *   DELETE /likes/<token>                       withdraws it
  *   GET    /likes.json                          the totals
+ *
+ * TEMPORARY: `{ "quiz": "<host>/<vendor>/<slug>" }`, the address without its repository, is what a
+ * QuizDock from before sends. It is counted under that name, which a newer one adds to the other.
  *
  * `<token>` is drawn at random by the caller for that one like: it proves the right to
  * withdraw it and links it to nothing else. Only its hash is kept.
@@ -41,7 +44,7 @@ const answer = (status, code) =>
   code ? Response.json({ code }, { status }) : new Response(null, { status });
 
 /**
- * What a store offers: the ids of each source, `null` for one that does not answer.
+ * What a store offers: the addresses of each source, the former ones too, `null` for one that does not answer.
  * Throws when the registry itself cannot be read.
  */
 export async function readStore(registry, fetcher = fetch) {
@@ -51,10 +54,10 @@ export async function readStore(registry, fetcher = fetch) {
     return res.json();
   };
   const { sources = [], takedowns } = await json(registry);
-  const out = new Set();
+  const out = [];
   if (takedowns)
     try {
-      for (const t of (await json(takedowns)).quizzes ?? []) if (!t.sha256) out.add(t.id);
+      for (const t of (await json(takedowns)).quizzes ?? []) if (!t.sha256) out.push(t);
     } catch {
       /* As QuizDock: unreadable takedowns leave the store open. */
     }
@@ -62,16 +65,46 @@ export async function readStore(registry, fetcher = fetch) {
   await Promise.all(
     sources.map(async (source) => {
       try {
-        const quizzes = (await json(source.index)).quizzes ?? [];
+        const { quizzes = [], source: said } = await json(source.index);
+        // The registry's address first, which the source's author does not write.
+        const registered = repositoryAt(source, source.index);
+        const repository = registered ?? said?.repository ?? repositoryFrom(source, said?.homepage);
         // As QuizDock reads it: a source speaks for its own quizzes only.
         const own = quizzes.filter((q) => q.id === `${source.host}/${source.vendor}/${q.slug}`);
-        read.set(source.index, own.map((q) => q.id).filter((id) => !out.has(id)));
+        const names = own.map((q) => [
+          q.id,
+          repository ? `${source.host}/${source.vendor}/${repository}/${q.slug}` : q.id,
+        ]);
+        // An address its author wrote a part of is no proof: the former one counts too.
+        const isOut = ([former, address]) =>
+          out.some((t) =>
+            t.address && registered ? t.address === address : [t.address, t.id].some((a) => a === address || a === former),
+          );
+        const left = names.filter((both) => !isOut(both));
+        read.set(source.index, [...new Set(left.flat())]);
       } catch {
         read.set(source.index, null);
       }
     }),
   );
   return read;
+}
+
+/** The repository an address of a source's own forge is in, as QuizDock reads it. */
+function repositoryAt({ host, vendor }, address) {
+  const url = new URL(address);
+  if (url.host !== host || !url.pathname.startsWith(`/${vendor}/`)) return null;
+  const [name, ...rest] = url.pathname.slice(vendor.length + 2).split('/');
+  // A file of the account itself is in none.
+  return rest.length > 0 && /^[\w.-]+$/.test(name) ? name : null;
+}
+
+/** The repository of an index made before it said one, read from its home page. */
+function repositoryFrom(source, homepage) {
+  if (!homepage) return null;
+  const home = `${homepage.replace(/\/+$/, '')}/`;
+  const name = repositoryAt(source, home);
+  return new URL(home).pathname === `/${source.vendor}/${name}/` ? name : null;
 }
 
 /** One sender: an IPv4 address, or the /64 of an IPv6 one, which a single home or server holds whole. */
@@ -146,7 +179,8 @@ export function createCounter({ db, registry, fetcher, now = Date.now, limit = D
     const text = await request.text();
     let quiz;
     try {
-      quiz = text.length <= BODY_MAX ? JSON.parse(text)?.quiz : null;
+      const said = text.length <= BODY_MAX ? JSON.parse(text) : null;
+      quiz = said?.address ?? said?.quiz;
     } catch {
       quiz = null;
     }

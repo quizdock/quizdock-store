@@ -138,10 +138,13 @@ test('the first run, with no quiz yet, publishes an empty index', () => {
   assert.match(reportMarkdown({ index, report, notices: [] }), /No quiz yet/);
 });
 
-test('another repository name only brings a notice', () => {
-  const { index, notices } = run((dir) => writeFolder(dir, 'q'), { repository: 'my-quizzes' });
-  assert.equal(index.quizzes.length, 1);
-  assert.match(notices[0], /"my-quizzes" rather than "quizdock-store-collection"/);
+test('the index says its repository, whatever its name; without one, a notice', () => {
+  const named = run((dir) => writeFolder(dir, 'q'), { repository: 'my-quizzes' });
+  assert.equal(named.index.source.repository, 'my-quizzes');
+  assert.deepEqual(named.notices, []);
+  const { index, notices } = run((dir) => writeFolder(dir, 'q'), { repository: undefined });
+  assert.equal(index.source.repository, null);
+  assert.match(notices[0], /--repository/);
 });
 
 test('a quiz without a format version is listed as the first one: 0 would refuse the whole index', () => {

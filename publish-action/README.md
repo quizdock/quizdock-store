@@ -24,7 +24,7 @@ The same checks, zips and index, for another CI or a static folder:
 
 ```sh
 node publish-action/src/cli.mjs --dir quizzes --themes-dir themes --out public \
-  --base-url https://quizzes.example.org/alice --host forge.example.org --vendor alice
+  --base-url https://quizzes.example.org/alice --host forge.example.org --vendor alice --repository quizzes
 ```
 
 It writes `<slug>.quizdock.zip` and `<slug>.quizdock-theme.zip` files and `index.json` to `--out`, prints a report, and exits with 1 when a quiz or a theme could not be published.

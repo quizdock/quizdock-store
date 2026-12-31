@@ -55,22 +55,28 @@ The format lives in `quizdock` ([quizdock/quizdock#21](https://github.com/quizdo
 
 ## Identity
 
-Proposal: **`<forge host>/<vendor>/<slug>`**, for example `github.com/alice/world-capitals`. It follows the form Go modules and the Terraform registry use.
+**`<forge host>/<vendor>/<repository>/<slug>`**, for example `github.com/alice/quizdock-store-collection/world-capitals`: where the quiz is, in full. It follows the form Go modules use. A theme is `…/<repository>/themes/<slug>`, a selection `…/<repository>/selections/<slug>`.
 
 | Part | Source | Written by |
 | --- | --- | --- |
 | forge host | The forge's host name (`github.com`, or `forge.acme.local` in a closed store) | the CLI, from its configuration |
 | vendor | The account that owns the repository | the CLI, from the CI context |
+| repository | The repository's name | the CLI, from the CI context |
 | slug | The bundle `slug`, confirmed by the author in QuizDock's publication export | QuizDock |
 
-- **Every author repository has the same name**, the name of the template (`<vendor>/quizdock-store-collection`), as in Homebrew taps. One vendor has one source, so host and vendor are enough to locate it.
-- **Globally unique with no central counter and no list of providers.** Host names are unique, the forge guarantees unique vendors, and the file system guarantees unique slugs within a repository.
-- **The identity only appears in `index.json`.** It is never used as a file name. The contributor never types it. The imported copy in QuizDock carries nothing of it ([quizdock/quizdock#39](https://github.com/quizdock/quizdock/issues/39)).
-- **Known limits:**
-  - Renaming an account changes the identity of all its quizzes. That is acceptable, since no imported copy refers to it.
-  - The fixed name means one source per account. An organization account can host a second collection.
+- **An account may have several collections**, one per repository, under any names. Each is a source of its own in the registry. Two of them may use the same slug.
+- **Globally unique with no central counter and no list of providers.** Host names are unique, the forge guarantees unique vendors and repositories, and the CLI guarantees unique slugs within a repository.
+- **A reader puts the address together**: `host` and `vendor` from the registry, the repository from the address of the index there when it is on that forge, else from the index's `source.repository`, and each entry's `slug`. The registry comes first because an author does not write it. The address is never used as a file name, and the contributor never types it.
+- **Known limit:** renaming an account or a repository changes the address of all its quizzes. References from other collections must be corrected, and a copy already installed no longer finds its updates.
 
-- **Wrong repository name:** the CLI publishes anyway and shows a warning in the publication report. The registry entry holds the full index URL, so nothing breaks; only the convention is lost.
+### The former address
+
+**Temporary.** Addresses used not to say the repository: `github.com/alice/world-capitals`, `github.com/alice/selections/european-tour`. Readers from before check that form, and refuse any other. So, until it is dropped:
+
+- **Every `id` in an index, and in `takedowns.json`, is the former address.** The one above is beside it, as `address`, where a reader cannot make it: the quizzes of a selection, a takedown.
+- **A reference written the former way is still read**, with a warning in the author's report. A reader takes it for the quiz of that account's first source in the registry that has the slug.
+- **An index without `repository`** is read by its `homepage`; without that either, its entries keep the former address.
+- An older reader cannot tell two quizzes of one account with the same slug apart, and leaves out a selection that holds both.
 
 ## Author repository (created from `quizdock-store-collection`)
 
@@ -102,7 +108,7 @@ Proposal: **`<forge host>/<vendor>/<slug>`**, for example `github.com/alice/worl
 - **Themes** follow the same rules in `themes/`: one folder = one theme exported from QuizDock's themes page, unzipped (`theme.json` and `media/`). Its short name is the theme's `slug`, else one made from its name as QuizDock names the export.
 - **Selections** follow the same rules in `selections/`: one folder = one selection QuizDock published, unzipped (`selection.json`). It is a list of references to quizzes, never a copy of them, and has no licence of its own. A reference is written as an import is in JavaScript:
   - `./world-capitals`, or `./geography/world-capitals` with the sorting folder: a quiz of the same collection. **The short name decides**, a folder only helps a reader: a quiz sorted elsewhere since is still found, and the report says the path to correct. A short name the collection does not publish refuses the selection.
-  - `github.com/bob/rivers`: a quiz of another collection, by its id. The action does not check that it exists: a reader leaves out what it does not find.
+  - `github.com/bob/geography/rivers`: a quiz of another collection, the same author's or not, by its address. The action does not check that it exists: a reader leaves out what it does not find.
   - Never a version: a collection serves the current version of each quiz only.
 - `publish.yml` only calls the shared action (`uses: quizdock/quizdock-store/publish-action@main`, until the store is stable). A fix to validation or to the index reaches every author with no change on their side.
 
@@ -157,7 +163,7 @@ The CLI is a standalone Node script. It runs just as well in GitLab CI, Forgejo 
 {
   "format": "quizdock/index",
   "version": 1,
-  "source": { "host": "github.com", "vendor": "alice", "homepage": "https://…", "issues": "https://…" },
+  "source": { "host": "github.com", "vendor": "alice", "repository": "quizdock-store-collection", "homepage": "https://…", "issues": "https://…" },
   "generatedAt": "2026-09-25T12:00:00Z",
   "quizzes": [
     {
@@ -211,8 +217,8 @@ The CLI is a standalone Node script. It runs just as well in GitLab CI, Forgejo 
       "description": "…",
       "language": "en",
       "quizzes": [
-        { "id": "github.com/alice/world-capitals", "mode": "manual", "autoStart": true },
-        { "id": "github.com/bob/rivers", "mode": "auto", "autoStart": true }
+        { "id": "github.com/alice/world-capitals", "address": "github.com/alice/quizdock-store-collection/world-capitals", "mode": "manual", "autoStart": true },
+        { "id": "github.com/bob/rivers", "address": "github.com/bob/geography/rivers", "mode": "auto", "autoStart": true }
       ]
     }
   ]
@@ -225,7 +231,7 @@ A quiz's `domain` (its category), `audience` and `difficulty` came after the fir
 
 A quiz's `revision` is its bundle's publication counter, or `null`; an index published before the field has none. It does not replace `sha256`, which alone says that a file changed: an author may publish a quiz again without moving its counter. It serves to compare a quiz with a copy that does not come from the store, one shipped with QuizDock.
 
-A **selection**'s entry holds all of it, there is nothing else to download: its quizzes in order, as ids only, each with its pace (`mode`, `manual` or `auto`) and whether it starts on its own (`autoStart`). Its `sha256` is that of what it says (its name, description, language and quizzes): a new number, another picture or a reference written another way do not change it. An index published before selections has no such list, and a reader from before ignores it.
+A **selection**'s entry holds all of it, there is nothing else to download: its quizzes in order, as addresses only, each with its pace (`mode`, `manual` or `auto`) and whether it starts on its own (`autoStart`). Its `sha256` is that of what it says (its name, description, language and quizzes): a new number, another picture or a reference written another way do not change it. An index published before selections has no such list, and a reader from before ignores it.
 
 URLs are absolute: QuizDock never builds a URL from a platform's naming scheme.
 
@@ -263,7 +269,7 @@ URLs are absolute: QuizDock never builds a URL from a platform's naming scheme.
 
 Each kind of decision has its own file, beside `registry.json`, so the registry every instance reads stays short.
 
-- **Reports:** QuizDock's "Report a problem" link opens an issue on the registry's `reports` tracker, never the source's, with the quiz's id, source, registry and sha256 filled in: an author does not control where their own quizzes are reported. A registry without `reports` has no report link. Reports are issues, never a file: the forge carries their volume and their discussion, and nothing about a reporter is written in a file instances download.
+- **Reports:** QuizDock's "Report a problem" link opens an issue on the registry's `reports` tracker, never the source's, with the quiz's address, source, registry and sha256 filled in: an author does not control where their own quizzes are reported. A registry without `reports` has no report link. Reports are issues, never a file: the forge carries their volume and their discussion, and nothing about a reporter is written in a file instances download.
 - **Takedown** (`takedowns.json`, read by instances through the registry's `takedowns`): one quiz out, its author still a source. The common case: a doubtful picture from an author in good faith.
 
   ```json
@@ -271,12 +277,12 @@ Each kind of decision has its own file, beside `registry.json`, so the registry 
     "format": "quizdock/takedowns",
     "version": 1,
     "quizzes": [
-      { "id": "github.com/alice/world-capitals", "sha256": "…", "at": "2026-12-16", "reason": "Unlicensed photograph" }
+      { "id": "github.com/alice/world-capitals", "address": "github.com/alice/quizdock-store-collection/world-capitals", "sha256": "…", "at": "2026-12-16", "reason": "Unlicensed photograph" }
     ]
   }
   ```
 
-  With a `sha256`, only that version is out, and the author's fixed version comes back by itself; without one, every version is. An instance that cannot read the file keeps the store open and logs it.
+  With an `address`, that quiz alone is out (every one with that slug, when only its author's index names the repository); with the `id` alone, every quiz of the account with that slug. An older reader only knows the `id`. With a `sha256`, only that version is out, and the author's fixed version comes back by itself; without one, every version is. An instance that cannot read the file keeps the store open and logs it.
 - **Ban** (`banned.json`, never read by instances): an account out for good, with its date and reason, kept as a public record. A ban is one pull request that adds the account to `banned.json` and removes its source from `registry.json`; the CI refuses a registry that lists a banned account, so a banned account cannot be admitted again.
 
   ```json
