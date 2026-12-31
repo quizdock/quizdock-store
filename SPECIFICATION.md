@@ -66,7 +66,7 @@ The format lives in `quizdock` ([quizdock/quizdock#21](https://github.com/quizdo
 
 - **An account may have several collections**, one per repository, under any names. Each is a source of its own in the registry. Two of them may use the same slug.
 - **Globally unique with no central counter and no list of providers.** Host names are unique, the forge guarantees unique vendors and repositories, and the CLI guarantees unique slugs within a repository.
-- **An index gives the parts, a reader puts them together**: `host`, `vendor` and `repository` in `source`, `slug` in each entry. The address is never used as a file name, and the contributor never types it.
+- **A reader puts the address together**: `host` and `vendor` from the registry, the repository from the address of the index there when it is on that forge, else from the index's `source.repository`, and each entry's `slug`. The registry comes first because an author does not write it. The address is never used as a file name, and the contributor never types it.
 - **Known limit:** renaming an account or a repository changes the address of all its quizzes. References from other collections must be corrected, and a copy already installed no longer finds its updates.
 
 ### The former address
@@ -282,7 +282,7 @@ Each kind of decision has its own file, beside `registry.json`, so the registry 
   }
   ```
 
-  With an `address`, that quiz alone is out; with the `id` alone, every quiz of the account with that slug. An older reader only knows the `id`. With a `sha256`, only that version is out, and the author's fixed version comes back by itself; without one, every version is. An instance that cannot read the file keeps the store open and logs it.
+  With an `address`, that quiz alone is out (every one with that slug, when only its author's index names the repository); with the `id` alone, every quiz of the account with that slug. An older reader only knows the `id`. With a `sha256`, only that version is out, and the author's fixed version comes back by itself; without one, every version is. An instance that cannot read the file keeps the store open and logs it.
 - **Ban** (`banned.json`, never read by instances): an account out for good, with its date and reason, kept as a public record. A ban is one pull request that adds the account to `banned.json` and removes its source from `registry.json`; the CI refuses a registry that lists a banned account, so a banned account cannot be admitted again.
 
   ```json
